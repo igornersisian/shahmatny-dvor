@@ -25,9 +25,14 @@
   }
   const W = h => ({ t: h.t && P[h.t.type], sq: h.t && h.t.sq, n: h.n && h.n + ' ' + plural(h.n, 'ход', 'хода', 'ходов'), best: D.say(h.best), king: h.best.piece === 'k', took: !!h.best.captured });
   const hintText = (co, h) => fix((h.key === 'plan' && D.nudge(co, h.R[0], h.best.piece)) || COACHES[co].v.hint[h.key === 'plan' ? 'calm' : h.key](W(h)));
+  /* Выигрыш: сначала почему, потом что получится. Если просто взяли бесплатную фигуру, итог уже сказан */
+  function gain(co, h) {
+    const r = h.R[0] && h.R[0].w >= D.WEAK ? h.R[0] : null, what = D.trade(h.win, 'n'), why = r ? D.cap(D.whyText(co, [r])) : ''; if (r && r.k === 'take' && r.free && what === P[r.type].n) return why;
+    return `${why} ${h.far ? 'Через несколько ходов выходит' : 'В итоге'} плюс ${what}.`.trim();
+  }
   function hintShow(co, h) {
     const w = W(h); h.said = h.said || {};
-    w.why = h.said[co] = h.said[co] || (h.n === 1 ? 'Это мат.' : h.n ? `Это мат за ${w.n}.` : h.win ? `${h.far ? 'Через несколько ходов выходит' : 'В итоге'} плюс ${D.trade(h.win, 'n')}.` : D.cap(D.whyText(co, h.mer)));
+    w.why = h.said[co] = h.said[co] || (h.n === 1 ? 'Это мат.' : h.n ? `Это мат за ${w.n}.` : h.win ? gain(co, h) : D.cap(D.whyText(co, h.mer)));
     return fix(COACHES[co].v.hint.show(w)).trim();
   }
   Object.assign(D, { hint, hintText, hintShow });
