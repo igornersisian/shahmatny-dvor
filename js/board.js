@@ -19,7 +19,7 @@
       root.addEventListener('blur', () => { if (this.kb) { this.kb = false; this.paint(); } });
     }
     grid() {
-      let h = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const s = this.at(c, r); h += `<div class="sq ${(c + r) % 2 ? 'dk' : 'lt'}" data-s="${s}" role="button">${c === 0 ? `<i class="cr">${s[1]}</i>` : ''}${r === 7 ? `<i class="cf">${s[0]}</i>` : ''}</div>`; }
+      let h = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const s = this.at(c, r); h += `<div class="sq ${(c + r) % 2 ? 'dk' : 'lt'}" data-s="${s}" role="button" aria-label="${s}">${c === 0 ? `<i class="cr">${s[1]}</i>` : ''}${r === 7 ? `<i class="cf">${s[0]}</i>` : ''}</div>`; }
       this.sqs.innerHTML = h; this.map = {}; for (const x of this.sqs.children) this.map[x.dataset.s] = x;
     }
     at(c, r) { return this.flipped ? F[7 - c] + (r + 1) : F[c] + (8 - r); }
@@ -53,10 +53,10 @@
     /* color: чей ход принимаем; pre: можно ли заготовить ход, пока думает соперник */
     allow(color, me) { this.can = color; this.me = me || color; this.preOk = !color && !!me; if (color) this.pre = this.pre; else if (!me) { this.sel = null; this.pre = null; this.cancel(); } this.el.classList.toggle('live', !!(color || me)); this.paint(); }
     takePre() { const p = this.pre; this.pre = null; if (!p) return null; const m = this.c.moves({ square: p.slice(0, 2), verbose: true }).find(x => x.to === p.slice(2, 4)); this.paint(); return m ? p + (m.promotion ? 'q' : '') : null; }
-    /* Подписи клеток для чтения с экрана: «e2, белая пешка» */
+    /* Подписи клеток для чтения с экрана: «e2», белая пешка */
     names() {
       if (!this.c) return; const who = { w: ['белая', 'белый'], b: ['чёрная', 'чёрный'] };
-      for (const s in this.map) { const p = this.c.get(s), e = this.map[s], t = p ? `${s}, ${who[p.color]['pr'.includes(p.type) ? 0 : 1]} ${NAMES[p.type]}` : s; if (e.ariaT !== t) { e.ariaT = t; e.setAttribute('aria-label', t); } }
+      for (const s in this.map) { const p = this.c.get(s), e = this.map[s], t = p ? `${who[p.color]['pr'.includes(p.type) ? 0 : 1]} ${NAMES[p.type]}` : ''; if (e.what !== t) { e.what = t; e.setAttribute('aria-description', t); } }
     }
     paint() {
       this.names();
