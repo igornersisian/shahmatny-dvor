@@ -9,22 +9,22 @@
 
   U.screens.review = ({ rec, an }) => {
     const base = D.fromMoves(rec.moves, rec.start || undefined); R = { rec, ...base, an: an || [], color: rec.color, ply: base.moves.length, st: 'load', fixed: {} }; X = null;
-    U.app.innerHTML = U.table({ title: 'Разбор', sub: esc(rec.name), bar: true }); $('.table').dataset.need = 250;
+    U.side = rec.color; U.app.innerHTML = U.table({ title: 'Разбор', sub: esc(rec.name), bar: true }); $('.table').dataset.need = 250;
     U.mkBoard({ flipped: R.color === 'b', onMove: tryIt }); U.board.set(R.fens.at(-1), { last: R.moves.at(-1), still: true }); U.ebar(50); prepare();
   };
   U.onFlipR = () => { if (R && R.st !== 'load') evalAt(R.ply); };
   async function prepare() {
-    const t = U.token, n = R.fens.length; right(U.say(S().coach === 'zahar' ? 'Расставляю партию заново. Сейчас посмотрим.' : 'Смотрю запись. Не шумите.') + '<div class="prog" role="progressbar" aria-label="Разбор партии"><i id="pb"></i></div>');
+    const t = U.token, n = R.fens.length; right(U.say(S().coach === 'zahar' ? 'Расставляю партию заново. Сейчас посмотрим.' : 'Смотрю запись. Не шумите.', 'think') + '<div class="prog" role="progressbar" aria-label="Разбор партии"><i id="pb"></i></div>');
     try {
       const e = await U.engine(); let done = 0; const an = new Array(n), again = f => e.analyse(f, { nodes: 60000, multipv: 2, prio: 1 }), bar = p => { const b = $('#pb'); if (b) b.style.width = p + '%'; };
       R.fens.forEach((f, i) => { if (!R.an[i]) R.an[i] = D.terminal(f) ? Promise.resolve(null) : again(f); });
       await Promise.all(R.an.slice(0, n).map((p, i) => Promise.resolve(p).then(async a => { for (let k = 0; k < 3 && !stale(t) && a && (a.dropped || !a.lines.length); k++) a = await again(R.fens[i]); an[i] = a; bar(++done / n * 70); })));
-      if (stale(t)) return; R.a = an; const g = { fens: R.fens, moves: R.moves, sans: R.sans }, op = R.rec.start ? { ply: 0, name: '' } : D.opening(R.moves);
-      R.op = op; R.g = D.grade(g, an); R.curve = D.curve(g, an); R.acc = D.accuracy(R.g, R.color); R.accO = D.accuracy(R.g, D.other(R.color));
+      if (stale(t)) return; R.a = an; const g = { fens: R.fens, moves: R.moves, sans: R.sans }, op = D.openingOf(R.fens); op.ply = op.last + 1;
+      R.op = op; R.g = D.grade(g, an, op.known); R.curve = D.curve(g, an); R.acc = D.accuracy(R.g, R.color); R.accO = D.accuracy(R.g, D.other(R.color));
       let k = 0; const ms = await D.moments(g, an, R.g, R.color, e, 2, 5, () => bar(70 + Math.min(26, ++k * 4))); if (stale(t) || !ms) return;
       R.deep = {}; ms.forEach(m => { R.deep[m.i] = m; m.done = null; }); R.ms = ms;
       R.j = []; for (let i = 0; i < R.moves.length; i++) {
-        const d = R.deep[i], prev = R.g[i - 1], o = { book: op.ply > i, prevLoss: prev ? prev.felt : 0, prevTo: i ? R.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(R.sans[i - 1]) };
+        const d = R.deep[i], prev = R.g[i - 1], o = { book: op.known[i], prevLoss: prev ? prev.felt : 0, prevTo: i ? R.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(R.sans[i - 1]) };
         const j = D.judge(R.fens[i], R.moves[i], d ? d.b : an[i], d ? d.a : an[i + 1], d ? { ...o, book: false } : o);
         if (!d && ms.fixed[i] !== undefined && HARD.has(j.cls)) { j.cls = D.cls(ms.fixed[i], ms.fixed[i] < .01); if (!D.BAD.has(j.cls)) j.x = null; }
         if (d) j.x = d.x; R.j.push(j); if (i % 12 === 11) await U.wait(0); if (stale(t)) return;
@@ -33,7 +33,7 @@
       R.rec.acc = R.acc; R.rec.fams = [...new Set(ms.map(m => D.FAMILY[m.x.kind]))]; R.old = S().games.findIndex(x => x.t === R.rec.t) > 0; ms.forEach(m => D.addErr(m, R.rec.bot)); D.save(); bar(100); summary();
     } catch (x) { if (!stale(t)) right(U.say(U.ENGERR, 'shocked')); if (D.debug) throw x; }
   }
-  const evalAt = p => { const a = R.a[p]; U.ebar(R.curve[p], a && a.lines[0], R.fens[p].split(' ')[1]); };
+  const evalAt = p => { const a = R.a[p]; U.ebar(R.curve[p], a && a.lines[0], R.fens[p].split(' ')[1], D.terminal(R.fens[p]) ? 'Партия окончена' : ''); };
   function graph(i) {
     const c = R.curve, n = c.length - 1 || 1, W = 320, H = 72, x = k => k / n * W, y = v => H - v / 100 * H, pts = c.map((v, k) => `${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
     return `<button type="button" class="graph${i != null ? ' walk' : ''}" data-act="graph" aria-label="График партии. Нажми, чтобы перейти к ходу"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect class="gb" width="${W}" height="${H}"/><path class="gw" d="M0 ${H}L${pts}L${W} ${H}z"/><path class="gm" d="M0 ${H / 2}H${W}"/>${i != null ? `<path class="gc" d="M${x(i).toFixed(1)} 0V${H}"/>` : ''}</svg>${R.keys.filter(k => R.j[k].cls !== 'book').map(k => `<i class="gd k-${R.j[k].cls}" style="left:clamp(6px,${(k + 1) / n * 100}%,calc(100% - 6px));top:clamp(6px,${100 - c[k + 1]}%,calc(100% - 6px))"></i>`).join('')}</button>`;
@@ -45,32 +45,33 @@
     R.hab = R.old ? null : h && !(h.f === 'better' && r === 'loss') && (h.f === 'better' ? v.better : v.habit[h.f](h.n)); const cnt = c => k => R.j.filter((j, i) => j.cls === k && R.g[i].color === c).length, me = cnt(R.color), op = cnt(D.other(R.color)), foe = R.rec.bot ? U.bot(R.rec.bot).short : R.rec.coach ? COACHES[R.rec.coach].name.split(' ')[R.rec.coach === 'baron' ? 1 : 0] : 'Соперник';
     const ok = R.ms.filter(m => m.done === 'ok').length, txt = R.seen && n ? `Исправлено ${ok} из ${n}.` + (ok < n ? ' Остальное ждёт в работе над ошибками.' : '') : line('sum', key) + ' ' + (n ? COACHES[S().coach].v.found(n) : line('clean'));
     U.board.set(R.fens.at(-1), { last: R.moves.at(-1) }); U.board.allow(null); R.ply = R.moves.length; evalAt(R.ply);
-    right(U.say([txt, R.seen ? null : R.hab], r === 'win' ? 'happy' : '', R.star ? `<p class="got">${star(1)}<span>Звезда за разбор победы</span></p>` : '') + graph()
+    right(U.say([txt, R.seen ? null : R.hab], r === 'win' ? 'laugh' : r === 'loss' ? 'sad' : '', R.star ? `<p class="got rv">${icon('check')}<span>Отметка «Разобрано» у соседа</span></p>` : '') + graph()
       + `<div class="acts big">${btn('walk', R.seen ? 'Пройти ещё раз' : 'Смотреть разбор', 'main')}${R.rec.bot || R.rec.coach ? btn('again', 'Реванш') : btn('home', 'Во двор')}</div>`
       + `<table class="tally"><thead><tr><th></th><th>Ты</th><th></th><th>${esc(foe)}</th></tr></thead><tbody><tr class="ac"><td>Точность</td><td><b>${R.acc == null ? '' : R.acc + '%'}</b></td><td></td><td><b>${R.accO == null ? '' : R.accO + '%'}</b></td></tr>${ORDER.map(k => [k, me(k), op(k)]).filter(x => x[1] || x[2] || HARD.has(x[0])).map(([k, a, b]) => `<tr><td>${D.CLS[k][0]}</td><td>${a}</td><td>${D.badge(k)}</td><td>${b}</td></tr>`).join('')}</tbody></table>`);
   }
 
   /* ---------- Ход за ходом ---------- */
+  const ikey = n => (D.ideaOf(n) || { key: n }).key, seenIdea = p => R.op.names.slice(1, p).some(n => n && ikey(n) === ikey(R.op.names[p])); // идею дебюта рассказываем один раз
   function show(p) {
     if (!R || !R.j) return; U.token++; X = null; R.st = 'walk'; R.ply = p = Math.max(0, Math.min(R.moves.length, p)); const i = p - 1, j = p ? R.j[i] : null, mine = p && R.g[i].color === R.color, m = R.deep[i], co = S().coach, b = U.board;
     const best = j && R.a[i].lines[0].pv[0], bad = j && D.BAD.has(j.cls), arrows = []; if (bad) arrows.push([m ? m.x.bestPv[0] : best, 'good']);
-    b.set(R.fens[p], { last: p ? R.moves[i] : null, badges: j ? { [R.moves[i].slice(2, 4)]: j.cls } : {} }); b.allow(null); b.marks({}, arrows); evalAt(p);
-    const txt = !p ? COACHES[co].v.rev.start : (j['t' + co] = j['t' + co] || D.comment(co, j, { mine, self: R.rec.coach === co, fen: R.fens[i], u: R.moves[i], opening: R.op.name && D.opening(R.moves.slice(0, p)).name, lastBook: p === R.op.ply }));
+    b.set(R.fens[p], { last: p ? R.moves[i] : null, badges: j ? { [R.moves[i].slice(2, 4)]: j.cls } : {} }); b.allow(null); b.marks({}, arrows); evalAt(p); { const nm = R.op.names[p], s = $('#sub'); s.textContent = nm || R.rec.name; s.classList.toggle('on', !!nm); }
+    const txt = !p ? COACHES[co].v.rev.start : (j['t' + co] = j['t' + co] || D.comment(co, j, { mine, self: R.rec.coach === co, fen: R.fens[i], u: R.moves[i], opening: R.op.names[p], fresh: R.op.names[p] !== R.op.names[p - 1] && R.op.names[p] ? (seenIdea(p) ? 'name' : 'idea') : '', lastBook: p === R.op.ply }));
     const rule = m ? (m['r' + co] = m['r' + co] || D.tell(co, m.x).rule) : '', bt = bad && (m ? m.x.best : desc(mv(new Chess(R.fens[i]), best)));
     const named = bt && JSON.stringify(txt).toLowerCase().includes(say(bt).toLowerCase()); // лучший ход уже назван в самой реплике
     const extra = (bad && mine && !named ? `<p class="bet">${esc(COACHES[co].v.rev.better(say(bt)))}</p>` : '') + (rule ? `<p class="rule">${esc(rule)}</p>` : '');
     const acts = bad && mine ? `<div class="acts pin">${m ? btn('retry', m.done === 'ok' ? 'Исправлено' : 'Переиграть', m.done === 'ok' ? 'done' : 'teal', 'retry') : ''}${j.x && j.x.replyPv.length ? btn('line:bad', 'Что дальше', '', 'play') : ''}${btn('line:good', 'Как лучше', '', 'play')}</div>` : '';
-    draw(U.say(txt, mine && (j.cls === 'great' || j.cls === 'brill' || j.end === 'mate') ? 'happy' : bad && mine && HARD.has(j.cls) ? 'shocked' : '', extra, j ? j.cls : ''), acts);
+    draw(U.say(txt, !j ? '' : mine && j.end === 'mate' ? 'laugh' : mine && (j.cls === 'great' || j.cls === 'brill') ? 'proud' : mine && j.cls === 'blunder' ? 'shocked' : bad && mine && HARD.has(j.cls) ? 'worry' : mine && j.cls === 'best' ? 'happy' : !mine && j.cls === 'blunder' ? 'oops' : '', extra, j ? j.cls : ''), acts);
   }
-  const nextKey = () => R.keys.find(k => k + 1 > R.ply), foot = () => { const k = nextKey(), end = R.ply === R.moves.length; return `<nav class="tools">${tool('first', 'Начало', 'first', '', R.ply < 1)}${tool('prev', 'Назад', 'back', '', R.ply < 1)}${tool('nextp', 'Вперёд', 'next', '', end)}<button type="button" class="btn main" data-act="key">${k == null || end ? 'К итогу' : 'Дальше'}</button></nav>`; };
-  function draw(talk, acts) { right(`<div id="talk">${talk}</div>${acts}<div class="moves" id="moves" aria-label="Ходы партии">${U.list(R.sans, R.ply, R.j.map(j => j.cls))}</div>${graph(R.ply)}${foot()}`); }
+  const here = () => D.terminal(R.fens[R.ply]) ? '' : `<button type="button" class="link" data-act="playhere">${icon('play')}Играть отсюда ${R.rec.bot ? 'с соседом' : 'с коучем'}</button>`, nextKey = () => R.keys.find(k => k + 1 > R.ply), foot = () => { const k = nextKey(), end = R.ply === R.moves.length; return `<nav class="tools">${tool('first', 'Начало', 'first', '', R.ply < 1)}${tool('prev', 'Назад', 'back', '', R.ply < 1)}${tool('nextp', 'Вперёд', 'next', '', end)}<button type="button" class="btn main" data-act="key">${k == null || end ? 'К итогу' : 'Дальше'}</button></nav>`; };
+  function draw(talk, acts) { right(`<div id="talk">${talk}</div>${acts}<p class="opn" id="opn"${R.op.names[R.ply] ? '' : ' hidden'}>${R.op.names[R.ply] || ''}</p><div class="moves" id="moves" aria-label="Ходы партии">${U.list(R.sans, R.ply, R.j.map(j => j.cls))}</div>${graph(R.ply)}${here()}${foot()}`); }
   async function playLine(good) {
     const i = R.ply - 1, m = R.deep[i], j = R.j[i], x = m ? m.x : j.x, t = ++U.token, b = U.board, c = new Chess(R.fens[i]), pv = good ? x.bestPv.slice(0, 5) : [R.moves[i], ...x.replyPv.slice(0, 5)];
     b.allow(null); b.set(R.fens[i], { last: i ? R.moves[i - 1] : null }); await U.wait(420);
     for (const u of pv) { if (stale(t)) return; let q; try { q = mv(c, u); } catch (e) { break; } b.set(c.fen(), { last: u }); const s = D.soundOf(q); if (s) D.play(s); b.say(cap(say(desc(q)))); await U.wait(900); }
   }
   function finale() {
-    const n = R.ms.length, ok = R.ms.filter(m => m.done === 'ok').length, id = R.rec.bot; R.seen = true; if (id && R.rec.res === 'win' && ok === n && D.addStar(id, 2)) { R.star = true; D.save(); D.play('good'); } summary();
+    const n = R.ms.length, ok = R.ms.filter(m => m.done === 'ok').length, id = R.rec.bot; R.seen = true; if (id && R.rec.res === 'win' && ok === n && D.addRev(id)) { R.star = true; D.save(); D.play('good'); } summary();
   }
 
   /* ---------- Найти ход получше ---------- */
@@ -88,14 +89,14 @@
     let r; try { r = await D.tryMove(m.fen, u, m.b, await U.engine()); } catch (e) { return right(U.say(U.ENGERR, 'shocked')); } if (stale(t)) return;
     if (r.ok) { D.play('good'); m.done = m.done || 'ok'; m.got = r.best ? 'best' : 'good'; b.marks({}, [], { [u.slice(2, 4)]: r.best ? 'best' : 'good' }); return solved([line(r.best ? 'hit' : 'near'), r.best ? '' : `Движок выбрал бы другое: ${say(m.x.best)}. Но разница мала.`]); }
     D.play('bad'); const why = D.LOSES.has(r.x.kind) ? D.tell(co, r.x, { rule: false }).what : '', same = u === m.u;
-    b.marks({}, why && r.x.replyPv[0] ? [[r.x.replyPv[0], 'bad']] : [], { [u.slice(2, 4)]: r.close ? 'inaccuracy' : 'mistake' }); panel([same ? (co === 'zahar' ? 'Так и было в партии.' : 'Это вы уже пробовали.') : line(r.close ? 'close' : 'miss_'), why], 'shocked');
+    b.marks({}, why && r.x.replyPv[0] ? [[r.x.replyPv[0], 'bad']] : [], { [u.slice(2, 4)]: r.close ? 'inaccuracy' : 'mistake' }); panel([same ? (co === 'zahar' ? 'Так и было в партии.' : 'Это вы уже пробовали.') : line(r.close ? 'close' : 'miss_'), why], r.close ? 'think' : 'worry');
     await U.wait(why ? 2600 : 1300); if (stale(t)) return; b.set(m.fen); b.allow(m.fen.split(' ')[1]);
   }
   function solved(lead) {
     const { m, from } = X, co = S().coach; X.st = 'told'; X.lead = lead; if (m.done === 'ok') { const e = S().errs.find(x => x.fen === m.fen); if (e) e.ok = 1; D.save(); }
     else U.board.set(m.fen, { arrows: [[m.x.bestPv[0], 'good']] }); U.board.allow(null);
     const tx = m['w' + co] = m['w' + co] || D.tell(co, m.x);
-    right(`${from === 'train' ? `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'happy' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', 'Дальше', 'main') + btn('stopx', 'К ходу')}</div>`);
+    right(`${from === 'train' ? `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'proud' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', 'Дальше', 'main') + btn('stopx', 'К ходу')}</div>`);
   }
 
   /* ---------- Работа над ошибками ---------- */
@@ -111,7 +112,7 @@
   U.revSwap = () => { if (X) { if (X.st === 'told') solved(X.lead); else if (X.st === 'ask') ask(X.m, X.from); } else if (R && R.j) R.st === 'sum' ? summary() : show(R.ply); };
   Object.assign(U.A, {
     open: i => U.go('review', { rec: S().games[+i] }), train: () => U.go('train'), walk: () => { R.ply = 0; const k = R.keys[0]; show(k == null ? 1 : k + 1); },
-    key: () => { const k = nextKey(); if (k == null || R.ply === R.moves.length) finale(); else { show(k + 1); D.play('move'); } }, retry: () => { const m = R.deep[R.ply - 1]; if (m) ask(m, 'review'); }, line: k => playLine(k === 'good'),
+    key: () => { const k = nextKey(); if (k == null || R.ply === R.moves.length) finale(); else { show(k + 1); D.play('move'); } }, playhere: () => { if (!R || !R.j || R.ply >= R.moves.length && D.terminal(R.fens[R.ply])) return; const r = R.rec, had = S().cur; const go = () => U.playAt(r.bot ? { mode: 'bot', bot: r.bot } : { mode: 'coach', coach: r.coach || S().coach, lvl: S().live.lvl }, R.color, r.start || null, R.moves.slice(0, R.ply)); if (had && had.moves.length > 1) { R.go = go; U.sheet(`<h2>Начать отсюда?</h2><p>Незаконченная партия пропадёт.</p><div class="acts big">${btn('playhere2', 'Играть отсюда', 'main')}${btn('close', 'Отмена')}</div>`); } else go(); }, playhere2: () => { const g = R && R.go; U.close(); if (g) g(); }, retry: () => { const m = R.deep[R.ply - 1]; if (m) ask(m, 'review'); }, line: k => playLine(k === 'good'),
     graph: (e, b) => { if (!R || !R.j) return; const r = b.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * R.moves.length)); },
     tip: () => { if (!X || X.st !== 'ask') return; panel([D.tip(S().coach, X.m.x)], ''); U.board.marks({ [X.m.x.best.from]: 'hint' }, []); },
     reveal: () => { if (!X) return; U.token++; X.m.done = X.m.done || 'seen'; if (X.from === 'train') skip++; solved([]); }, stopx: () => show(R.ply), nextx: () => { U.token++; if (X.from === 'train') return trainNext(); X = null; U.A.key(); }

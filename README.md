@@ -10,4 +10,8 @@
 - `js/chess.js`: chess.js 1.4.0, BSD-2-Clause, обёрнут в обычный скрипт. Текст: `licenses/chess.js.txt`.
 - `fonts/`: Unbounded и Golos Text, SIL Open Font License. Тексты лежат рядом со шрифтами.
 
-Рисунки, фигуры, звуки и реплики сделаны для этой игры.
+- Звуки: записи CC0, список в `licenses/sounds.txt`.
+- Наборы фигур: «Классика» (Colin M.L. Burnett, GPL-2.0 или новее) и «Игрушка» (RhosGFX, CC0), подробнее в `licenses/pieces.txt`.
+- Список дебютов: lichess-org/chess-openings, CC0. Русские названия свои.
+
+Остальные рисунки, фигуры и реплики сделаны для этой игры.

@@ -49,6 +49,8 @@
       for (const p of old) { if (p === held) this.cancel(true); p.el.classList.add('gone'); const el = p.el; setTimeout(() => el.remove(), o.still ? 0 : 130); }
       this.pcs = out; this.sel = keep && this.owned(keep) ? keep : null; this.last = o.last || null; this.hl = o.hl || {}; this.arrows = o.arrows || []; this.badges = o.badges || {}; this.mine_ = []; this.closePromo(); this.paint(); this.draw();
     }
+    /* Сменили набор фигур */
+    redress() { for (const p of this.pcs) p.el.innerHTML = D.piece(p.t, p.c); }
     marks(hl, arrows, badges) { this.hl = hl || {}; this.arrows = arrows || []; if (badges) this.badges = badges; this.paint(); this.draw(); }
     /* color: чей ход принимаем; pre: можно ли заготовить ход, пока думает соперник */
     allow(color, me) { this.can = color; this.me = me || color; this.preOk = !color && !!me; if (color) this.pre = this.pre; else if (!me) { this.sel = null; this.pre = null; this.cancel(); } this.el.classList.toggle('live', !!(color || me)); this.paint(); }
@@ -116,7 +118,7 @@
       const d = this.release(); if (!d) return;
       if (d.on) {
         const s = this.hit(e, d.touch ? .4 : 0); this.landed = d.p; const ok = s && s !== d.s && this.go(d.s, s, true); this.landed = null;
-        d.p.el.classList.remove('drag'); if (!ok || !this.placed(d.p)) this.place(d.p, ok); if (!ok) { if (s === d.s) this.sel = d.s; this.paint(); }
+        d.p.el.classList.remove('drag'); if (this.asked) return; if (!ok || !this.placed(d.p)) this.place(d.p, ok); if (!ok) { if (s === d.s) this.sel = d.s; this.paint(); }
       } else if (d.was) { this.sel = null; this.paint(); }
     }
     placed(p) { const [x, y] = this.xy(p.s); return p.el.style.transform === `translate(${x * 100}%,${y * 100}%)`; }
@@ -128,18 +130,25 @@
       if (m[0].promotion) { if (this.o.queen && this.o.queen()) { this.sel = null; this.o.onMove(a + b + 'q'); return true; } this.ask(a, b); return false; }
       this.sel = null; this.o.onMove(a + b); return true;
     }
+    /* Выбор фигуры открывается столбиком от самой клетки превращения, ферзь прямо на ней. Нажатие мимо возвращает пешку. */
     ask(a, b) {
-      const c = this.can;
-      this.promo.innerHTML = `<div class="prow">${[['q', 'Ферзь'], ['r', 'Ладья'], ['b', 'Слон'], ['n', 'Конь']].map(([t, n]) => `<button type="button" data-t="${t}" aria-label="${n}">${D.piece(t, c)}</button>`).join('')}</div>`;
+      const c = this.can, [x, y] = this.xy(b), p = this.pcs.find(q => q.s === a), up = y > 3; let armed = false;
+      for (const q of this.pcs) if (q.s === b) q.el.style.visibility = 'hidden';
+      if (p) { const e = p.el; e.classList.add('now'); e.style.transform = `translate(${x * 100}%,${y * 100}%)`; }
+      this.asked = { p, b }; this.sel = null; this.paint();
+      this.promo.innerHTML = `<div class="prow${up ? ' up' : ''}" style="left:${x * 12.5}%">${[['q', 'Ферзь'], ['n', 'Конь'], ['r', 'Ладья'], ['b', 'Слон']].map(([t, n]) => `<button type="button" data-t="${t}" aria-label="${n}" title="${n}">${D.piece(t, c)}</button>`).join('')}</div>`;
       this.promo.hidden = false;
-      this.promo.onpointerdown = e => e.stopPropagation();
-      this.promo.onclick = e => { const t = e.target.closest('button'); this.closePromo(); this.sel = null; if (t) this.o.onMove(a + b + t.dataset.t); else this.paint(); };
-      this.promo.querySelector('button').focus();
+      this.promo.onpointerdown = e => { e.stopPropagation(); armed = true; if (!e.target.closest('button')) { e.preventDefault(); this.closePromo(true); } };
+      this.promo.onclick = e => { const t = e.target.closest('button'); if (!t || (!armed && e.detail)) return; this.closePromo(); this.o.onMove(a + b + t.dataset.t); };
+      this.promo.querySelector('button').focus({ preventScroll: true });
     }
-    closePromo() { this.promo.hidden = true; this.promo.innerHTML = ''; }
+    closePromo(back) {
+      const k = this.asked; this.asked = null; this.promo.hidden = true; this.promo.innerHTML = ''; if (!k) return;
+      for (const q of this.pcs) if (q.s === k.b) q.el.style.visibility = ''; if (k.p) { k.p.el.classList.remove('now'); if (back) this.place(k.p); } if (back) this.paint();
+    }
     key(e) {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-      if (!this.promo.hidden) { if (e.key === 'Escape') { this.closePromo(); this.el.focus(); } return; }
+      if (!this.promo.hidden) { if (e.key === 'Escape') { this.closePromo(true); this.el.focus({ preventScroll: true }); } return; }
       if (d) { e.preventDefault(); e.stopPropagation(); this.kb = true; const [x, y] = this.xy(this.cur); this.cur = this.at(Math.max(0, Math.min(7, x + d[0])), Math.max(0, Math.min(7, y + d[1]))); const p = this.c.get(this.cur); this.live.textContent = this.cur + (p ? ', ' + NAMES[p.type] + (p.color === 'w' ? ' белых' : ' чёрных') : ''); this.paint(); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.kb = true; if (this.owned(this.cur)) { this.sel = this.sel === this.cur ? null : this.cur; this.paint(); } else if (this.sel) this.go(this.sel, this.cur); }
       else if (e.key === 'Escape') { this.sel = null; this.paint(); }

@@ -25,18 +25,25 @@
   U.stars = id => { const s = D.stars(id), n = s.filter(Boolean).length; return `<span class="stars" role="img" aria-label="Звёзд: ${n} из 3">${s.map(star).join('')}</span>`; };
   U.moves = n => n + ' ' + plural(n, 'ход', 'хода', 'ходов');
   /* text: строка или массив абзацев */
-  U.say = (text, mood = '', extra = '', badge = '') => `<div class="coach c-${S().coach}"><button type="button" class="mug" data-act="swap" aria-label="Сменить коуча" title="Сменить коуча">${face(S().coach, mood)}</button><div class="say" aria-live="polite">${badge ? `<p class="lab">${D.badge(badge)}<b class="k-${badge}">${D.CLS[badge][0]}</b></p>` : ''}${[].concat(text).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}${extra}</div></div>`;
+  U.say = (text, mood = '', extra = '', badge = '') => { const id = S().coach, said = [].concat(text).filter(Boolean).join(' '); queueMicrotask(() => D.cast(id, mood, said)); return `<div class="coach c-${S().coach}"><button type="button" class="mug" data-act="swap" aria-label="Сменить коуча" title="Сменить коуча">${D.liveFace(id)}</button><div class="say" aria-live="polite">${badge ? `<p class="lab">${D.badge(badge)}<b class="k-${badge}">${D.CLS[badge][0]}</b></p>` : ''}${[].concat(text).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}${extra}</div></div>`; };
   U.line = (k, sub) => D.line(S().coach, k, sub);
 
   /* Игровой стол: доска слева, всё остальное справа (на телефоне под доской) */
   U.table = ({ title, sub = '', top = '', bottom = '', bar = false, acts = '' }) => `<main class="game"><header class="bar">${U.round('home', 'Во двор', 'back')}<div class="ttl"><b>${title}</b><small id="sub">${sub}</small></div>${acts}${U.mute()}${U.round('settings', 'Настройки', 'gear')}</header>
-<div class="table"><div class="left">${top ? `<div class="strip" id="stop">${top}</div>` : ''}<div class="brow${bar ? ' hasbar' : ''}">${bar ? '<div class="ebar" id="ebar" role="img" aria-label="Оценка позиции"><i></i><b></b></div>' : ''}<div id="board"></div><div id="over"></div></div>${bottom ? `<div class="strip" id="sbot">${bottom}</div>` : ''}</div><div class="right" id="right"></div></div></main><div id="sheet"></div>`;
+<div class="table"><div class="left">${top ? `<div class="strip" id="stop">${top}</div>` : ''}<div class="brow${bar ? ' hasbar' : ''}">${bar ? '<button type="button" class="ebar" id="ebar" data-act="evtip" aria-label="Оценка позиции"><i></i><b></b></button><div class="evtip" id="evtip" aria-hidden="true"></div>' : ''}<div id="board"></div><div id="over"></div></div>${bottom ? `<div class="strip" id="sbot">${bottom}</div>` : ''}</div><div class="right" id="right"></div></div></main><div id="sheet"></div>`;
   U.mkBoard = o => { U.board = new D.Board($('#board'), { dots: () => S().dots, queen: () => S().queen, ...o }); U.fit(); return U.board; };
-  /* Шкала: w от 0 до 100, доля белых */
-  U.ebar = (w, l, turn) => {
-    const e = $('#ebar'); if (!e) return; const flip = U.board && U.board.flipped; e.classList.toggle('fl', !!flip); e.style.setProperty('--w', (w <= 0 ? 0 : w >= 100 ? 100 : Math.max(3, Math.min(97, w))).toFixed(1) + '%');
-    let t = ''; if (l) { const s = turn === 'w' ? 1 : -1; t = l.mate != null ? 'М' + Math.abs(l.mate) : (v => v.toFixed(v < 9.95 ? 1 : 0))(Math.abs(l.cp / 100)); e.setAttribute('aria-label', l.mate != null ? `Мат за ${U.moves(Math.abs(l.mate))} у ${l.mate * s > 0 ? 'белых' : 'чёрных'}` : `Оценка ${(l.cp * s / 100).toFixed(1)} в пользу белых`); }
-    e.classList.toggle('bl', w < 50); $('b', e).textContent = t;
+  /* Шкала: w от 0 до 100, доля белых. Число со знаком, как принято: плюс у белых, минус у чёрных. При наведении или нажатии рядом точное число словами */
+  const SIZE = [[30, 'Почти поровну'], [80, 'Чуть лучше у '], [200, 'Лучше у '], [500, 'Большой перевес у '], [1e9, 'Решающий перевес у ']];
+  U.ebar = (w, l, turn, done) => {
+    const e = $('#ebar'); if (!e) return; const flip = U.board && U.board.flipped, tip = $('#evtip'); e.classList.toggle('fl', !!flip); const h = w <= 0 ? 0 : w >= 100 ? 100 : Math.max(3, Math.min(97, w)); e.style.setProperty('--w', h.toFixed(1) + '%');
+    let t = '', big = '', say = done || 'Считаю…';
+    if (l) {
+      const s = turn === 'w' ? 1 : -1, who = v => (v > 0 ? 'белых' : 'чёрных') + (U.side ? (v > 0) === (U.side === 'w') ? ', это ты' : ', это соперник' : '');
+      if (l.mate != null) { const v = l.mate * s; t = (v > 0 ? '+' : '−') + 'М' + Math.abs(l.mate); big = 'Мат за ' + U.moves(Math.abs(l.mate)); say = 'У ' + who(v); }
+      else { const v = l.cp * s, a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; t = sg + (a / 100).toFixed(a < 995 ? 1 : 0); big = sg + (a / 100).toFixed(2); const k = SIZE.find(x => a < x[0]); say = k[1].endsWith(' ') ? k[1] + who(v) : k[1]; }
+    }
+    e.classList.toggle('bl', w < 50); $('b', e).textContent = t; e.setAttribute('aria-label', `Оценка позиции: ${big ? big + '. ' : ''}${say}`);
+    if (tip) { tip.style.top = `clamp(0px, calc(${flip ? h : 100 - h}% - 28px), calc(100% - 58px))`; tip.innerHTML = `${big ? `<b>${big}</b>` : ''}<span>${say}</span>`; }
   };
   /* Снятые фигуры и перевес */
   const ORDER = 'pnbrq', FULL = { p: 8, n: 2, b: 2, r: 2, q: 1 };
@@ -56,7 +63,7 @@
 
   /* ---------- Размер доски: берём раскладку, в которой она крупнее ---------- */
   U.fit = () => {
-    const t = $('.table'); if (!t) return; const W = root.clientWidth || innerWidth, H = globalThis.innerHeight || root.clientHeight, eb = $('.hasbar') ? 26 : 0;
+    const t = $('.table'); if (!t) return; const W = root.clientWidth || innerWidth, H = globalThis.innerHeight || root.clientHeight, eb = $('.hasbar') ? 32 : 0;
     const low = H < 520 && W > H * 1.3; root.classList.toggle('low', low); // телефон на боку: полоски игроков прячем, доска важнее
     const strips = low ? 0 : $$('.strip').length * 52, side = Math.min(W - 32 - 24 - eb - Math.max(290, Math.min(400, W * .3)), H - 60 - strips - 14), stack = Math.min(W - (W < 520 ? 0 : 32) - eb, H - 56 - strips - (t.dataset.need | 0 || 150));
     const wide = side >= (low ? 230 : 300) && side >= stack * .92, b = Math.max(256, Math.min(840, wide ? side : Math.max(stack, Math.min(W - eb, 300))));
@@ -71,17 +78,26 @@
   U.go = (name, arg) => { U.token++; U.view = name; if (U.board) U.board.cancel(); U.board = null; root.classList.remove('wide'); U.screens[name](arg); app.dataset.view = name; globalThis.scrollTo && scrollTo(0, 0); };
 
   /* ---------- Настройки ---------- */
-  const THEMES = [['wood', 'Дерево'], ['yard', 'Двор'], ['dusk', 'Вечер'], ['brick', 'Кирпич']];
+  const THEMES = [['wood', 'Дерево'], ['green', 'Турнир'], ['walnut', 'Орех'], ['dusk', 'Вечер'], ['slate', 'Графит'], ['yard', 'Двор'], ['brick', 'Кирпич'], ['plum', 'Сирень']];
+  const PSETS = [['', 'Дворовые'], ['cburnett', 'Классика'], ['flat', 'Простые'], ['rhosgfx', 'Игрушка']];
+  const SNDS = [['soft', 'Мягкое дерево', 'Тихо и глухо'], ['board', 'Настоящая доска', 'Живая запись партии'], ['crisp', 'Лёгкий стук', 'Звонче и короче']];
+  const sqs = (list, w) => list.map((p, i) => `<i style="background:var(--${(i + (i / w | 0)) % 2 ? 'dk' : 'lt'})">${p ? D.piece(p[1], p[0]) : ''}</i>`).join('');
   const seg = (act, list, cur, label) => `<div class="set"><b>${label}</b><div class="seg" role="radiogroup" aria-label="${label}">${list.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === cur}" data-act="${act}:${v}">${n}</button>`).join('')}</div></div>`;
   U.tog = (act, on, label, note = '') => `<button type="button" class="tog" role="switch" aria-checked="${!!on}" data-act="${act}"><span><b>${label}</b>${note ? `<small>${note}</small>` : ''}</span><i></i></button>`;
   U.seg = seg;
   let host; /* тему, которую задала сама страница, не теряем */
   U.theme = () => { root.dataset.board = S().theme; if (host === undefined) host = root.dataset.theme || ''; const v = S().look === 'auto' ? host : S().look; if (v) root.dataset.theme = v; else delete root.dataset.theme; };
-  const settings = () => U.sheet(`<h2>Настройки</h2>${seg('vol', [[0, 'Выкл'], [1, 'Тише'], [2, 'Обычно']], S().vol, 'Звук')}${`<div class="set"><b>Доска</b><div class="themes" role="radiogroup" aria-label="Доска">${THEMES.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === S().theme}" data-act="theme:${v}" data-board="${v}"><span class="sw">${'<i></i><i></i><i></i><i></i>'}</span>${n}</button>`).join('')}</div></div>`}${seg('look', [['auto', 'Как в системе'], ['light', 'Светлое'], ['dark', 'Тёмное']], S().look, 'Оформление')}${U.tog('dots', S().dots, 'Показывать, куда можно ходить')}${U.tog('confirm', S().confirm, 'Подтверждать ход', 'Для телефона, если палец промахивается')}${U.tog('queen', S().queen, 'Сразу превращать пешку в ферзя')}${U.settingsExtra ? U.settingsExtra() : ''}`);
+  const mini = () => `<button type="button" class="lookgo" data-act="look2"><span class="mini">${sqs(['wn', 'bq', 'wp', 'bb', 'wk', 'br'], 3)}</span><span><b>Доска и фигуры</b><small>Цвета и вид, ${THEMES.length} досок и ${PSETS.length} набора</small></span>${icon('next')}</button>`;
+  /* Вид доски и фигур: образец сверху меняется сразу, доска в партии тоже */
+  const looks = () => { const e = $('.sheet'), y = e && e.classList.contains('lk') ? e.scrollTop : 0; U.sheet(`<h2>Доска и фигуры</h2><div class="look" aria-hidden="true">${sqs(['br', 'bn', 'bb', 'bq', 'bk', '', 'bn', 'br', 'bp', 'bp', '', 'wp', 'bp', 'bp', 'wb', 'bp', 'wp', 'wp', 'wp', 'bp', '', 'wp', 'wp', 'wp', 'wr', 'wn', '', 'wq', 'wk', 'bp', 'wn', 'wr'], 8)}</div>
+<div class="set"><b>Цвет доски</b><div class="themes" role="radiogroup" aria-label="Цвет доски">${THEMES.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === S().theme}" data-act="theme:${v}" data-board="${v}"><span class="sw">${'<i></i><i></i><i></i><i></i>'}</span>${n}</button>`).join('')}</div></div>
+<div class="set"><b>Фигуры</b><div class="themes" role="radiogroup" aria-label="Фигуры">${PSETS.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === S().pset}" data-act="pset:${v}"><span class="psw">${D.piece('n', 'w', v)}${D.piece('q', 'b', v)}</span>${n}</button>`).join('')}</div></div><div class="acts big">${U.btn('close', 'Готово', 'main')}</div>`, 'lk'); const n = $('.sheet'); if (y) n.scrollTop = y; };
+  const settings = () => U.sheet(`<h2>Настройки</h2>${mini()}${seg('vol', [[0, 'Выкл'], [1, 'Тише'], [2, 'Обычно']], S().vol, 'Звук')}${S().vol ? `<div class="set"><b>Чем стучим</b><div class="snds" role="radiogroup" aria-label="Набор звуков">${SNDS.map(([v, n, t]) => `<div><button type="button" role="radio" aria-checked="${v === S().snd}" data-act="snd:${v}"><b>${n}</b><small>${t}</small></button>${U.btn('hear:' + v, 'Послушать', '', 'play')}</div>`).join('')}</div></div>` : ''}${seg('look', [['auto', 'Как в системе'], ['light', 'Светлое'], ['dark', 'Тёмное']], S().look, 'Оформление')}${U.tog('dots', S().dots, 'Показывать, куда можно ходить')}${U.tog('confirm', S().confirm, 'Подтверждать ход', 'Для телефона, если палец промахивается')}${U.tog('queen', S().queen, 'Сразу превращать пешку в ферзя')}${U.settingsExtra ? U.settingsExtra() : ''}`);
   Object.assign(U.A, {
     mute: () => { const v = S().vol; S().vol = v ? 0 : S().was || 2; if (v) S().was = v; D.save(); $$('[data-act=mute]').forEach(b => { b.outerHTML = U.mute(); }); D.play('move'); },
     confirm: () => { S().confirm = !S().confirm; D.save(); settings(); }, settings, close: U.close, home: () => U.go('home'),
-    vol: v => { S().vol = +v; D.save(); $$('[data-act=mute]').forEach(b => { b.outerHTML = U.mute(); }); settings(); D.play('move'); }, look: v => { S().look = v; D.save(); U.theme(); settings(); }, theme: v => { S().theme = v; D.save(); U.theme(); settings(); },
+    vol: v => { S().vol = +v; D.save(); $$('[data-act=mute]').forEach(b => { b.outerHTML = U.mute(); }); settings(); D.play('move'); }, look: v => { S().look = v; D.save(); U.theme(); settings(); }, theme: v => { S().theme = v; D.save(); U.theme(); looks(); }, pset: v => { S().pset = v; D.save(); if (U.board) U.board.redress(); looks(); }, look2: looks,
+    snd: v => { S().snd = v; D.save(); settings(); D.play('move'); }, hear: v => { ['move', 'take', 'check'].forEach((k, i) => setTimeout(() => D.play(k, v), i * 620)); },
     dots: () => { S().dots = !S().dots; D.save(); if (U.board) U.board.paint(); settings(); }, queen: () => { S().queen = !S().queen; D.save(); settings(); }
   });
 
@@ -92,6 +108,7 @@
     const s = $('#sheet'), open = s && s.innerHTML; if (e.key === 'Escape' && open) { U.close(); return; } if (open || e.ctrlKey || e.metaKey || e.altKey || /TEXTAREA|INPUT/.test((e.target || {}).tagName || '')) return;
     const k = { ArrowLeft: 'prev', ArrowRight: 'nextp', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', а: 'flip' }[e.key]; if (k && U.board && U.A[k]) { e.preventDefault(); U.A[k](); }
   });
+  let tipT; U.A.evtip = () => { const t = $('#evtip'); clearTimeout(tipT); t.classList.toggle('on'); tipT = setTimeout(() => t.classList.remove('on'), 4000); };
   U.A.flip = () => { if (U.board) { U.board.flip(); U.onFlip && U.onFlip(); } };
   U.start = data => { D.load(data && data.S); U.theme(); U.go('home'); U.engine().catch(() => {}); };
 })(globalThis.D);

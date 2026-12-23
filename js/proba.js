@@ -37,7 +37,7 @@
     const START = D.U.START, CHECK = 'rnb1kbnr/pppp1ppp/8/4p3/5PPq/8/PPPPP2P/RNBQKBNR w KQkq - 1 3';
     for (const fl of [false, true]) {
       const side = fl ? 'чёрные снизу' : 'белые снизу', me = fl ? 'b' : 'w', fen = fl ? START.replace(' w ', ' b ') : START; b.flip(fl);
-      const set = (f, o = {}) => { b.set(f, { still: true, ...o }); b.allow(f.split(' ')[1]); };
+      const set = (f, o = {}) => { b.pre = null; b.set(f, { still: true, ...o }); b.allow(f.split(' ')[1]); };
       set(fen); see(side + ', покой');
       const L = fl ? 'g2g4' : 'e7e5', last = { [L.slice(0, 2)]: 'fill', [L.slice(2)]: 'fill' };
       for (const touch of [false, true]) for (const from of fl ? ['b7', 'g8'] : ['e2', 'b1']) for (const to of all) {
@@ -60,4 +60,11 @@
   function hold(u) { const b = D.U.board; if (!b || !b.owned(u.slice(0, 2))) return say('Держу ' + u + ': жду партию и свой ход'); if (b.drag) return; ev(b, 'pointerdown', u.slice(0, 2)); const s = u.slice(2, 4), r = b.el.getBoundingClientRect(), k = r.width / 8, [x, y] = b.xy(s); ev(b, 'pointermove', s, { x: r.left + (x + .5) * k, y: r.top + (y + .5) * k }); say('Держу ' + u.slice(0, 2) + ' над ' + s); }
   let was = '', busy = false;
   setInterval(() => { if (busy || !D.U.board) return; const k = innerWidth + 'x' + innerHeight + D.U.view + D.S().theme + (root.dataset.theme || ''); if (q.has('hold')) return hold(q.get('hold')); if (k === was) return; was = k; busy = true; try { check(); } catch (e) { say('Проверка сломалась: ' + e.stack); } busy = false; }, 700);
+})(globalThis.D);
+/* ?coach#proba: кадры переходов обоих коучей, чтобы увидеть движение на неподвижной картинке. ?coach=shocked,warn: только эти */
+(function (D) {
+  const v = new URLSearchParams(location.search).get('coach'); if (v === null) return;
+  const N = 9, STEP = 70, list = v ? v.split(',') : ['shocked', 'proud', 'warn', 'think', 'laugh', 'oops', 'sad'], box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#fff;overflow:auto;color:#111;font:12px monospace;padding:4px'; document.body.append(box);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  (async () => { await wait(300); for (const m of list) for (const id of ['zahar', 'baron']) { const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:3px;align-items:center;height:96px'; row.innerHTML = `<b style="width:62px">${m}</b><span style="width:92px;height:92px;flex:none">${D.liveFace(id)}</span>`; box.append(row); D.cast(id, 'calm'); await wait(900); const src = row.querySelector('svg'); D.cast(id, m); for (let i = 0; i < N; i++) { const c = document.createElement('span'); c.style.cssText = 'width:92px;height:92px;flex:none'; const k = src.cloneNode(true); k.classList.remove('act'); c.append(k); row.append(c); await wait(STEP * (i > 5 ? 3 : 1)); } src.classList.remove('act'); } document.title = 'кадры готовы'; })();
 })(globalThis.D);

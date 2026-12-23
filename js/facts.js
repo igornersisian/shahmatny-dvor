@@ -92,50 +92,13 @@
     return { by: f.m.promotion || f.m.piece, sq: f.m.to, targets: t.slice(0, 2), won: g.m.captured };
   }
 
-  /* Чем полезен ход: только проверяемое. */
-  function merits(fen, u) {
-    const c = new Chess(fen), side = c.turn(), out = [], m = mv(c, u), n = +fen.split(' ')[5];
-    if (/^O-O/.test(m.san)) out.push({ k: 'castle' });
-    if (/\+/.test(m.san)) out.push({ k: 'check' });
-    const home = side === 'w' ? '1' : '8';
-    if ('nb'.includes(m.piece) && m.from[1] === home && n <= 15) out.push({ k: 'develop', type: m.piece });
-    if (m.piece === 'p' && /^[de][45]$/.test(m.to) && n <= 12) out.push({ k: 'centre' });
-    const ps = pieces(c), file = sq => sq[0], fwd = side === 'w' ? 1 : -1;
-    if (m.piece === 'p' && !m.captured && !m.promotion) {
-      const clear = !ps.some(q => q.type === 'p' && q.color !== side && Math.abs(FILES.indexOf(q.square[0]) - FILES.indexOf(m.to[0])) <= 1 && (+q.square[1] - +m.to[1]) * fwd > 0);
-      const own = ps.some(q => q.type === 'p' && q.color === side && file(q.square) === file(m.to) && (+q.square[1] - +m.to[1]) * fwd > 0);
-      if (clear && !own && (side === 'w' ? +m.to[1] >= 4 : +m.to[1] <= 5)) out.push({ k: 'passed' });
-    }
-    if (m.piece === 'r' && !m.captured && file(m.from) !== file(m.to)) {
-      const mineP = ps.some(q => q.type === 'p' && q.color === side && file(q.square) === file(m.to)), hisP = ps.some(q => q.type === 'p' && q.color !== side && file(q.square) === file(m.to));
-      if (!mineP) out.push({ k: 'open', full: !hisP });
-    }
-    const mid = sq => Math.max(Math.abs(FILES.indexOf(sq[0]) - 3.5), Math.abs(+sq[1] - 4.5));
-    if (m.piece === 'k' && !/^O-O/.test(m.san) && !ps.some(q => q.type === 'q') && mid(m.to) < mid(m.from) && ps.filter(q => 'nbr'.includes(q.type)).length <= 4) out.push({ k: 'kingup' });
-    const t = targets(c, m.to).filter(x => x.type !== 'k');
-    if (t[0]) { // нападение стоящее, только если саму фигуру нельзя выгодно забрать
-      const l = loot(c.fen()).find(x => x.sq === m.to);
-      if (!l) { const at = { k: 'attack', type: t[0].type, sq: t[0].sq }, d = out.findIndex(x => x.k === 'develop'); if (d >= 0 && V[at.type] >= 3) out.splice(d, 0, at); else out.push(at); }
-    }
-    const was = canFlip(new Chess(fen)) ? loot(flip(fen)) : [];
-    const now = loot(c.fen());
-    /* Взяли фигуру, и взяли с выгодой: это главная причина, остальное потом */
-    if (m.captured && !m.promotion) { const back = c.attackers(m.to, c.turn()).length; if (!back || V[m.captured] - V[m.piece] >= 2) out.unshift({ k: 'take', type: m.captured, free: !back, sq: m.to }); }
-    const saved = was.find(x => x.gain >= 1 && x.type !== 'p' && !now.some(y => y.sq === (x.sq === m.from ? m.to : x.sq)));
-    if (m.captured && V[m.captured] === V[m.piece] && V[m.piece] >= 3) out.push({ k: 'trade', type: m.captured });
-    if (saved && !(out[0] && out[0].k === 'take')) out.unshift({ k: 'save', type: saved.type, sq: saved.sq, moved: saved.sq === m.from });
-    if (m.promotion) out.unshift({ k: 'promo', type: m.promotion });
-    out.forEach(x => { x.i = n; });
-    return out;
-  }
-
   /* Почему ход плох. b = анализ до хода (лучшая линия), a = анализ после хода (линия соперника). */
   function explain(fen, played, b, a) {
     const c0 = new Chess(fen), me = c0.turn(), best = b.lines[0];
     const c = new Chess(fen), m = mv(c, played), after = c.fen();
     const bm = best ? (() => { const x = new Chess(fen); return desc(mv(x, best.pv[0])); })() : null;
     const d = { kind: 'drift', me: desc(m), best: bm, bestPv: best ? best.pv : [], replyPv: [], reply: null };
-    if (best) d.merits = merits(fen, best.pv[0]);
+    if (best) d.merits = D.merits(fen, best.pv[0], best.pv);
     if (c.isStalemate()) return { ...d, kind: 'stalemate' };
     if (c.isDraw()) return { ...d, kind: 'draw' };
     const op = a && a.lines[0]; if (!op) return d;
@@ -194,5 +157,5 @@
 
   const FAMILY = { allow_mate1: 'mate', allow_mate: 'mate', missed_mate1: 'mate', missed_mate: 'mate', moved_into: 'hang', ignored_threat: 'hang', undefended: 'hang', opened_line: 'hang', hanging: 'hang', fork: 'tactic', check_then: 'tactic', lose_soon: 'tactic', promo: 'tactic', missed_free: 'miss', missed_fork: 'miss', missed_combo: 'miss', missed_more: 'miss', missed_promo: 'miss', stalemate: 'draw', draw: 'draw', lost_castle: 'plan', drift: 'plan', race: 'plan', lesser: 'plan' };
 
-  Object.assign(D, { V, other, uci, mv, winp, pieces, flip, canFlip, see, loot, run, cancel, targets, between, desc, merits, explain, FAMILY });
+  Object.assign(D, { V, other, uci, mv, winp, pieces, flip, canFlip, see, loot, run, cancel, targets, between, desc, explain, FAMILY });
 })(globalThis.D = globalThis.D || {});

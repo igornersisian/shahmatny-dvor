@@ -2,12 +2,16 @@
 (function (D) {
   'use strict';
   /* Адрес с #proba открывает пробный режим: своя отдельная память, прогресс игрока не трогается */
-  const TEST = globalThis.location && location.hash === '#proba', KEY = TEST ? 'shah-dvor-proba' : 'shah-dvor-1', fresh = () => ({ v: 1, coach: 'zahar', vol: 2, theme: 'wood', look: 'auto', dots: true, queen: false, confirm: false, bots: {}, cwins: {}, live: { bar: true, warn: true, stop: true, lvl: 1 }, games: [], errs: [], cur: null });
+  const TEST = globalThis.location && location.hash === '#proba', KEY = TEST ? 'shah-dvor-proba' : 'shah-dvor-1', fresh = () => ({ v: 1, sv: 2, coach: 'zahar', vol: 2, theme: 'wood', look: 'auto', pset: '', snd: 'soft', dots: true, queen: false, confirm: false, bots: {}, cwins: {}, live: { bar: true, warn: true, stop: true, lvl: 1 }, games: [], errs: [], cur: null });
   let S = fresh();
-  D.load = snap => { let s = snap; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (s && s.v === 1) { const f = fresh(); S = { ...f, ...s, live: { ...f.live, ...(s.live || {}) } }; if (s.vol === undefined && s.sound === false) S.vol = 0; delete S.sound; } return S; };
+  D.load = snap => { let s = snap; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (s && s.v === 1) { const f = fresh(); S = { ...f, sv: 1, ...s, live: { ...f.live, ...(s.live || {}) } }; if (s.sv === undefined) S.sv = 1; if (s.vol === undefined && s.sound === false) S.vol = 0; delete S.sound; stars2(); if (D.openingOf) S.errs = S.errs.filter(e => { try { const c = new Chess(e.fen); D.mv(c, e.u); return !D.openingOf([e.fen, c.fen()]).known[0]; } catch (x) { return true; } }); } return S; };
+  /* Раньше звёзды были: победа, чистая победа, разбор. Теперь: победа, без возвратов, без подсказок, а разбор отмечается отдельно. Ни одна звезда не пропадает. */
+  function stars2() { if (S.sv === 2) return; for (const b of Object.values(S.bots)) { const [w, clean, rev] = b.s; b.s = [w, clean || rev ? 1 : 0, clean ? 1 : 0]; if (rev) b.rev = 1; } S.sv = 2; }
   D.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   D.S = () => S; D.TEST = TEST;
   D.stars = id => (S.bots[id] || { s: [0, 0, 0] }).s;
+  D.revMark = id => !!(S.bots[id] || {}).rev;
+  D.addRev = id => { const b = S.bots[id] = S.bots[id] || { s: [0, 0, 0] }, first = !b.rev; b.rev = 1; return first; };
   D.addStar = (id, k) => { const b = S.bots[id] = S.bots[id] || { s: [0, 0, 0] }, fresh = !b.s[k]; b.s[k] = 1; return fresh; };
   /* Сколько последних разобранных партий подряд содержат ошибку этой семьи (включая текущую) */
   D.habit = () => {

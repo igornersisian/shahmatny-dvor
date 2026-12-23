@@ -11,7 +11,8 @@
     q: `<path d="${base}"/><path d="M33 80c1-8-1-13-5-24l-9-27 16 14 4-23 11 19 11-19 4 23 16-14-9 27c-4 11-6 16-5 24z"/><circle cx="18" cy="26" r="5.5"/><circle cx="39" cy="17" r="5.5"/><circle cx="61" cy="17" r="5.5"/><circle cx="82" cy="26" r="5.5"/><path class="ln" d="M32 66h36"/>`,
     k: `<path d="${base}"/><path d="M33 80c1-7-1-11-6-19-6-9-7-22 5-25 8-2 14 3 18 9 4-6 10-11 18-9 12 3 11 16 5 25-5 8-7 12-6 19z"/><path d="M46 11h8v8h8v8h-8v13h-8V27h-8v-8h8z"/><path class="ln" d="M34 66h32"/>`
   };
-  const piece = (t, c) => `<svg class="pc pc-${c}" viewBox="4 6 92 90" aria-hidden="true">${PIECE[t]}</svg>`;
+  /* set: набор фигур; без него берётся выбранный в настройках */
+  const piece = (t, c, set = D.S ? D.S().pset : '') => { const s = D.SETS && D.SETS[set]; return s ? `<svg class="pc ${set === 'flat' ? 'pf-' + c : 'px'}" viewBox="${s[c + t][0]}" aria-hidden="true">${s[c + t][1]}</svg>` : `<svg class="pc pc-${c}" viewBox="4 6 92 90" aria-hidden="true">${PIECE[t]}</svg>`; };
 
   /* ---------- Лица ---------- */
   const svg = (body, bg, cls = '') => `<svg class="face ${cls}" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${bg}"/>${body}</svg>`;
@@ -20,30 +21,8 @@
     : m === 'shocked' ? `<g fill="#fff" stroke="${ink}" stroke-width="2.6"><circle cx="${x1}" cy="${y}" r="7"/><circle cx="${x2}" cy="${y}" r="7"/></g><g fill="${ink}"><circle cx="${x1}" cy="${y}" r="2.4"/><circle cx="${x2}" cy="${y}" r="2.4"/></g>`
       : `<g fill="${ink}"><circle cx="${x1}" cy="${y}" r="3.6"/><circle cx="${x2}" cy="${y}" r="3.6"/></g>`;
   const FACE = {
-    zahar(m = '') {
-      const brow = m === 'shocked' ? -6 : m === 'happy' ? -2 : 0;
-      return svg(`<path d="M14 120c2-22 18-30 46-30s44 8 46 30z" fill="#F4EDE2"/><path d="M36 93l-14 27h24l14-20 14 20h24L84 93l-24 9z" fill="#2F4858"/><path d="M50 92l10 11 10-11z" fill="#EDB58F"/>
-<rect x="49" y="78" width="22" height="18" rx="8" fill="#EDB58F"/><ellipse cx="33" cy="61" rx="7" ry="9" fill="#EDB58F"/><ellipse cx="87" cy="61" rx="7" ry="9" fill="#EDB58F"/>
-<path d="M34 50c0-14 10-20 26-20s26 6 26 20v14c0 17-11 27-26 27S34 81 34 64z" fill="#F6C6A2"/>
-<path d="M33 60c-4-3-4-10-1-15l6 2v11zM87 60c4-3 4-10 1-15l-6 2v11z" fill="#E9E6E1"/>
-<path d="M24 46c-3-20 14-31 37-31 22 0 38 10 35 28-12-6-22-7-36-6-14 0-24 3-36 9z" fill="#5C4B3C"/><path d="M22 47c16-10 44-13 64-7 6 2 9 5 8 7-22-5-48-4-68 4-3 1-6-2-4-4z" fill="#46382C"/><circle cx="61" cy="16" r="3.4" fill="#46382C"/>
-<g fill="none" stroke="#E9E6E1" stroke-width="5" stroke-linecap="round"><path d="M41 ${53 + brow}q6-4 12 0M67 ${53 + brow}q6-4 12 0"/></g>
-${eyes(m, 48, 72, 62)}<path d="M57 63c-3 7-4 11 3 11s6-4 3-11z" fill="#E59F78"/>
-<path d="M60 74c-5-4-19-3-24 8 8 4 18 3 24-2 6 5 16 6 24 2-5-11-19-12-24-8z" fill="#F4F1EC"/>
-${m === 'happy' ? '<path d="M52 84q8 7 16 0" fill="none" stroke="#9A4A38" stroke-width="3" stroke-linecap="round"/>' : m === 'shocked' ? '<ellipse cx="60" cy="86" rx="4" ry="4.6" fill="#7A2F28"/>' : ''}`, '#0B7A75');
-    },
-    baron(m = '') {
-      const pup = m === 'shocked' ? '<circle cx="45" cy="58" r="6.4"/><circle cx="75" cy="58" r="6.4"/>' : '<ellipse cx="45" cy="58" rx="2.6" ry="6.6"/><ellipse cx="75" cy="58" rx="2.6" ry="6.6"/>';
-      const ey = m === 'happy' ? '<g fill="none" stroke="#FFC93C" stroke-width="4.4" stroke-linecap="round"><path d="M36 60q9-10 18 0M66 60q9-10 18 0"/></g>'
-        : `<g fill="#FFC93C"><circle cx="45" cy="58" r="10"/><circle cx="75" cy="58" r="10"/></g><g fill="#1d1b2a">${pup}</g>${m === 'shocked' ? '' : '<g fill="#3B3650"><path d="M33 52c3-7 20-8 24 2l-1 3c-7-5-15-6-23-3zM87 52c-3-7-20-8-24 2l1 3c7-5 15-6 23-3z"/></g>'}`;
-      return svg(`<path d="M16 120c0-22 16-36 44-36s44 14 44 36z" fill="#3B3650"/><path d="M48 96c4 12 20 12 24 0l5 24H43z" fill="#EFE9F2"/>
-<path d="M22 60C18 40 20 22 25 12c10 4 18 11 23 19h24c4-7 8-11 13-14l2 7 8-9c6 13 8 28 3 45z" fill="#3B3650"/><path d="M29 24c6 3 10 7 13 11l-12 9c-2-7-2-14-1-20zM92 26c-5 2-9 6-12 9l11 9c2-6 2-12 1-18z" fill="#E08FA0"/>
-<path d="M20 60c0-19 17-31 40-31s40 12 40 31c0 21-17 34-40 34S20 81 20 60z" fill="#3B3650"/><path d="M42 80c-3-9 7-14 18-14s21 5 18 14c-3 9-11 12-18 12s-15-3-18-12z" fill="#EFE9F2"/>
-<g fill="#565070"><path d="M57 30h6l-1 13h-4zM46 32l6-1 1 9h-4zM74 32l-6-1-1 9h4z"/></g>${ey}
-<path d="M54 68h12c1 4-3 7-6 7s-7-3-6-7z" fill="#E08FA0"/>${m === 'shocked' ? '<ellipse cx="60" cy="83" rx="5" ry="5.5" fill="#7A2F3E"/>' : m === 'happy' ? '<path d="M48 77c3 7 9 7 12 1 3 6 9 6 12-1" fill="none" stroke="#1d1b2a" stroke-width="3" stroke-linecap="round"/>' : '<path d="M50 80c4 3 8 1 10-3 2 4 6 5 10 1" fill="none" stroke="#1d1b2a" stroke-width="3" stroke-linecap="round"/>'}
-<g stroke="#CFC7DA" stroke-width="2" stroke-linecap="round"><path d="M35 77L12 72M35 82l-22 4M85 77l23-5M85 82l22 4"/></g>
-<path d="M60 103l-17-8c-3 6-3 12 0 17zM60 103l17-8c3 6 3 12 0 17z" fill="#E4572E"/><circle cx="60" cy="103" r="5" fill="#B93F1C"/>`, '#D9C9E3');
-    },
+    zahar: m => D.coachFace('zahar', m),
+    baron: m => D.coachFace('baron', m),
     gosha: () => svg(`<path d="M12 120c0-34 18-48 44-48 30 0 52 20 52 48z" fill="#7C8FA6"/><path d="M40 90c12 10 30 10 40-2l-6-34H44z" fill="#4FA08B"/><path d="M42 80c10 8 24 8 34 0l-2-14H44z" fill="#8C6BB1"/><circle cx="58" cy="44" r="25" fill="#8FA3BA"/><circle cx="68" cy="40" r="9" fill="#FFB347"/><circle cx="69" cy="40" r="4.4" fill="#1d1b2a"/><path d="M80 42l24 9-24 8c-4-5-4-12 0-17z" fill="#3A3F4B"/><path d="M78 43c4-6 9-5 10 2l-8 3z" fill="#F2F2F2"/><path d="M14 104c12-6 24-6 34 2M20 114c10-4 20-3 28 2" stroke="#5B6C80" stroke-width="5" fill="none" stroke-linecap="round"/>`, '#FFE3A3'),
     tonya: () => svg(`<path d="M22 120c0-20 14-30 38-30s38 10 38 30z" fill="#FFC93C"/><path d="M46 92l14 12 14-12-4-6H50z" fill="#fff"/><circle cx="20" cy="66" r="13" fill="#C8642B"/><circle cx="100" cy="66" r="13" fill="#C8642B"/><path d="M27 55l8 3-3 8-9-2zM93 55l-8 3 3 8 9-2z" fill="#0B7A75"/><path d="M32 54c0-15 11-24 28-24s28 9 28 24v8c0 18-12 29-28 29S32 80 32 62z" fill="#FBD3B0"/><path d="M29 60c-2-26 12-39 31-39s33 13 31 39c-5-3-7-9-8-15-14 2-26-1-34-9-4 8-11 14-20 24z" fill="#D9743A"/>${eyes('', 48, 72, 61)}<path d="M50 73q10 12 20 0z" fill="#9A3B2C"/><path d="M57 73h6v4h-6z" fill="#fff"/><g fill="#E9A27C"><circle cx="41" cy="69" r="1.7"/><circle cx="46" cy="72" r="1.7"/><circle cx="79" cy="69" r="1.7"/><circle cx="74" cy="72" r="1.7"/></g>`, '#F9B4A0'),
     vadik: () => svg(`<path d="M10 120c2-22 18-32 50-32s48 10 50 32z" fill="#2B5FA8"/><path d="M22 120c0-11 3-20 8-27l6-2c-5 8-7 17-7 29zM98 120c0-11-3-20-8-27l-6-2c5 8 7 17 7 29z" fill="#fff"/><path d="M46 90h28l-4 12-10 6-10-6z" fill="#F0B48C"/><path d="M58 104h4v16h-4z" fill="#fff"/><ellipse cx="32" cy="60" rx="7" ry="9" fill="#F0B48C"/><ellipse cx="88" cy="60" rx="7" ry="9" fill="#F0B48C"/><path d="M33 46c0-15 12-22 27-22s27 7 27 22v20c0 16-12 26-27 26S33 82 33 66z" fill="#F6C6A2"/><path d="M33 50c-3-20 10-30 27-30s30 10 27 30l-5-10c-14-4-30-4-44 0z" fill="#3D2C22"/><path d="M39 55l14-2M67 53l14 2" stroke="#3D2C22" stroke-width="5" stroke-linecap="round"/>${eyes('', 47, 73, 63)}<path d="M59 64c-4 8-3 10 4 10" fill="none" stroke="#D68B63" stroke-width="3" stroke-linecap="round"/><path d="M50 81c6 4 14 3 21-3" fill="none" stroke="#8C3B2B" stroke-width="3.4" stroke-linecap="round"/><path d="M36 74c3 12 12 17 24 17s21-5 24-17c-2 6-7 8-12 8H48c-5 0-10-2-12-8z" fill="#3D2C22" opacity=".18"/>`, '#A9D6C5'),
@@ -76,7 +55,7 @@ ${house(-280, 74, 150, 3, '#E9C4A0', [1, 5, 9])}<rect x="-88" y="104" width="8" 
 
   /* ---------- Значки 24x24 ---------- */
   const I = {
-    back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', first: '<path d="M18 5l-7 7 7 7M6 5v14"/>', last: '<path d="M6 5l7 7-7 7M18 5v14"/>',
+    board: '<path d="M4 4h16v16H4zM12 4v16M4 12h16"/><path d="M4 4h8v8H4zM12 12h8v8h-8z" fill="currentColor"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', first: '<path d="M18 5l-7 7 7 7M6 5v14"/>', last: '<path d="M6 5l7 7-7 7M18 5v14"/>',
     bulb: '<path d="M9 17c0-3-3-4-3-8a6 6 0 0112 0c0 4-3 5-3 8zM10 21h4"/>', undo: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9"/>', flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>',
     flip: '<path d="M7 4v14M4 7l3-3 3 3M17 20V6M14 17l3 3 3-3"/>', more: '<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', play: '<path d="M8 5l11 7-11 7z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>', plus: '<path d="M12 5v14M5 12h14"/>', retry: '<path d="M4 12a8 8 0 108-8c-3 0-5.500 1.500-7 4M4 3v5h5"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle cx="12" cy="12" r="3"/>', sound: '<path d="M4 10v4h4l5 4V6L8 10zM17 9c2 2 2 4 0 6"/>', mute: '<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/>', paste: '<path d="M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8M8 16h5"/>'

@@ -2,7 +2,7 @@
 {
   const D = globalThis.D, hot = globalThis.claude && globalThis.claude.hot;
   if (D.TEST) document.documentElement.classList.add('proba');
-  if (D.TEST && /[?&](check|hold)\b/.test(location.search)) { const e = document.createElement('script'); e.src = 'js/proba.js'; document.head.append(e); } // проверка доски, только в пробном режиме
+  if (D.TEST && /[?&](check|hold|coach)\b/.test(location.search)) { const e = document.createElement('script'); e.src = 'js/proba.js'; document.head.append(e); } // проверка доски, только в пробном режиме
   if (hot && hot.snapshot) hot.snapshot(() => ({ S: D.S() }));
   if (!D.manual) { if (hot && hot.ready) hot.ready(D.U.start); else D.U.start((hot && hot.data) || {}); }
 }

@@ -1,10 +1,10 @@
 /* Комментарий к каждому ходу: в партии с коучем и в разборе. Факты только из правил и линий движка. */
 (function (D) {
   'use strict';
-  const { V, mv, winp, desc, merits, explain, say, cap, fix, P, trade, flip, canFlip, loot, tell, COACHES, plural } = D;
+  const { V, mv, winp, desc, explain, say, cap, fix, P, trade, flip, canFlip, loot, tell, COACHES, plural } = D, merits = (...a) => D.merits(...a);
   const gen = (t, m, f) => P[t].g === 'f' ? f : m;
   const CLS = {
-    brill: ['Блеск', '!!'], great: ['Находка', '!'], best: ['Лучший', 'ok'], good: ['Хороший', 'dot'], book: ['Теория', 'book'],
+    brill: ['Блеск', '!!'], great: ['Находка', '!'], best: ['Лучший', 'ok'], good: ['Хороший', 'dot'], book: ['По дебюту', 'book'],
     inaccuracy: ['Неточность', '?!'], miss: ['Упущено', 'x'], mistake: ['Ошибка', '?'], blunder: ['Зевок', '??']
   };
   const BAD = new Set(['inaccuracy', 'miss', 'mistake', 'blunder']);
@@ -61,7 +61,7 @@
   /* Оценка одного хода. b: анализ до хода (multipv от 2), a: после. o.prevLoss: сколько перед этим отдал соперник, o.prevTo: куда он сходил */
   function judge(fen, u, b, a, o = {}) {
     const c = new Chess(fen), only = c.moves().length === 1; mv(c, u); const f2 = c.fen(), end = D.terminal(f2);
-    const wb = winp(b.lines[0]), wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]), same = b.lines[0].pv[0] === u || end === 'mate', loss = same ? 0 : Math.max(0, wb - wa);
+    const wb = winp(b.lines[0]), wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]), same = b.lines[0].pv[0] === u || end === 'mate', loss = same || o.book ? 0 : Math.max(0, wb - wa);
     let cls = end === 'mate' ? 'best' : D.cls(loss, same, b.lines[0], a && a.lines[0], end);
     const mate2 = !same && b.lines[0].mate > 0 && b.lines[0].mate <= 2 && !(a && a.lines[0].mate < 0 && -a.lines[0].mate <= b.lines[0].mate + 1);
     if (mate2 && !BAD.has(cls)) cls = 'inaccuracy';
@@ -80,7 +80,7 @@
     const x = BAD.has(cls) ? explain(fen, u, b, a) : null;
     if (cls === 'mistake' && LOSES.has(x.kind) && x.net <= -5) cls = 'blunder'; // отдать ладью или ферзя: всегда зевок
     if ((cls === 'mistake' || cls === 'blunder') && !end && /^missed/.test(x.kind) && D.val(a.lines[0]) <= -150) cls = 'miss'; // мог взять больше, но перевес остался
-    return { cls, free, loss, felt: same ? 0 : end ? loss : D.felt(loss, b.lines[0], a.lines[0]), same, wb, wa, end, x, mer: BAD.has(cls) || end ? [] : merits(fen, u) };
+    return { cls, free, loss, felt: same || o.book ? 0 : end ? loss : D.felt(loss, b.lines[0], a.lines[0]), same, wb, wa, end, x, mer: BAD.has(cls) || end ? [] : merits(fen, u, a && a.lines[0] ? [u, ...a.lines[0].pv] : [u], { prevTook: o.prevTook ? o.prevTo : null }) };
   }
   /* Угроза стороне, которая сейчас ходит: мат в один ход или выгодное взятие */
   function menace(fen) {
@@ -91,23 +91,31 @@
   const LOSES = new Set(['allow_mate1', 'allow_mate', 'moved_into', 'ignored_threat', 'undefended', 'opened_line', 'hanging', 'fork', 'check_then', 'lose_soon', 'promo', 'stalemate', 'draw']);
 
   /* Слова коуча о ходе игрока прямо в партии */
-  function onMove(co, j) {
+  /* Название дебюта, его идея и, если есть, чего остерегаться */
+  const opened = {};
+  function openSay(co, name) {
+    const i = D.ideaOf(name), k = co + name; if (opened[k]) return opened[k]; if (!i) return `${name}.`; const low = i.risk.charAt(0).toLowerCase() + i.risk.slice(1);
+    return opened[k] = `${name}. ${i.idea}${i.risk ? ' ' + (co === 'zahar' ? 'Только помни: ' : 'Но учтите: ') + low : ''}`;
+  }
+  /* op: { name, fresh }, если этим ходом дебют получил новое имя */
+  function onMove(co, j, op) {
+    if (j.cls === 'book') return op && op.fresh ? openSay(co, op.name) : `${op && op.changed ? op.name + '. ' : ''}${merit(co, j.mer) || ln(co, 'play', 'book')}`;
     if (j.cls === 'mistake' || j.cls === 'blunder' || j.cls === 'miss') {
       const t = LOSES.has(j.x.kind) ? tell(co, j.x, { rule: false }).what : D.line(co, 'ask', D.FAMILY[j.x.kind]);
       return `${ln(co, 'play', 'stop')} ${t}`;
     }
     if (j.free) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });
-    return fix([ln(co, 'play', j.cls === 'book' ? 'book' : j.cls), j.cls === 'book' || j.cls === 'inaccuracy' || j.cls === 'brill' ? '' : merit(co, j.mer).replace(/сопернику надо/, 'мне надо').replace(/шах заставляет соперника отвечать, а не строить планы/i, 'Шах, и мне уже не до своих планов').replace(/и соперник занят собой/, 'и мне не до сна')].filter(Boolean).join(' '));
+    return fix([ln(co, 'play', j.cls), j.cls === 'inaccuracy' || j.cls === 'brill' ? '' : merit(co, j.mer)].filter(Boolean).join(' '));
   }
   /* Что сказать после своего хода: угроза, шах, собственный промах, перевес */
   function onReply(co, fen, o) {
     const c = new Chess(fen), p = COACHES[co].v.play;
-    if (c.isCheck()) return { t: ln(co, 'play', 'check'), mood: 'shocked' };
+    if (c.isCheck()) return { t: ln(co, 'play', 'check'), mood: 'proud' };
     if (o.win === 1) return { t: ln(co, 'play', 'near'), mood: 'happy' };
     const m = o.warn ? menace(fen) : null;
-    if (m && m.k === 'mate') return { t: p.mate1({ m: say(m.m) }), mood: 'shocked', arrow: m.u };
-    if (o.gave >= 12) return { t: ln(co, 'play', 'gift'), mood: 'shocked' };
-    if (m && !(o.known && o.known === m.sq)) return { t: p.warn({ a: P[m.type].a, sq: m.sq }), mood: '', arrow: m.u, sq: m.sq };
+    if (m && m.k === 'mate') return { t: p.mate1({ m: say(m.m) }), mood: 'warn', arrow: m.u };
+    if (o.gave >= 12) return { t: ln(co, 'play', 'gift'), mood: 'oops' };
+    if (m && !(o.known && o.known === m.sq)) return { t: p.warn({ a: P[m.type].a, sq: m.sq }), mood: 'warn', arrow: m.u, sq: m.sq };
     if (o.tip === 'ahead' || o.tip === 'behind') return { t: p[o.tip], mood: '' };
     return { t: ln(co, 'play', 'quiet'), mood: '', idle: true };
   }
@@ -116,7 +124,7 @@
   function comment(co, j, o) {
     const r = COACHES[co].v.rev, L = k => ln(co, 'rev', o.self && /^o(B|G|I|Miss)/.test(k) ? 's' + k.slice(1) : k), him = o.self ? 'у меня' : 'у соперника';
     if (j.end === 'mate') return L(o.mine ? 'mate' : 'oMate');
-    if (j.cls === 'book') return o.lastBook && o.opening ? r.end(o.opening) : r.book(o.opening);
+    if (j.cls === 'book') return o.fresh === 'idea' ? openSay(co, o.opening) : o.fresh && !o.lastBook ? `${o.opening}. ${merit(co, j.mer)}`.trim() : o.lastBook && o.opening ? `${r.end(o.opening)} ${merit(co, j.mer)}`.trim() : merit(co, j.mer) || r.book(o.opening);
     if (o.mine) {
       if (j.cls === 'brill') return r.brill;
       if (j.cls === 'great') return D.praiseText(co, { me: desc(mv(new Chess(o.fen), o.u)), kind: 'only' });
@@ -135,5 +143,5 @@
     if (/^missed/.test(x.kind)) return `${L('oMiss')} Было ${say(x.best)}.`;
     return `${L('oBad')} Сильнее было ${say(x.best)}.`;
   }
-  Object.assign(D, { CLS, BAD, LOSES, judge, menace, onMove, onReply, comment, playLine_: ln });
+  Object.assign(D, { CLS, BAD, LOSES, judge, menace, onMove, onReply, comment, openSay, playLine_: ln });
 })(globalThis.D);

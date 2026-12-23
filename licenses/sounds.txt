@@ -1,0 +1,9 @@
+Sounds in snd/ are cut from real recordings (tools: trimmed, softened, levelled). All sources are CC0 1.0.
+
+board/   "Chess Pieces Move (Close)" by JJTaynos, https://freesound.org/people/JJTaynos/sounds/733927/ (CC0 1.0),
+         two clicks as cut in https://github.com/SikamikanikoBG/patzer
+soft/, crisp/   "Impact Sounds" by Kenney, https://kenney.nl (CC0 1.0), wood impacts,
+         as cut in https://github.com/LarsArvid27/custom-chess
+check, promo, good, bad (marimba), win, lose, draw (harp)
+         VS Chamber Orchestra: Community Edition by Versilian Studios, recorded by Sam Gossner and Simon Dalzell,
+         https://github.com/sgossner/VSCO-2-CE (CC0 1.0)

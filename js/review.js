@@ -16,13 +16,14 @@
   /* fens[i] — позиция перед i-м ходом, fens[n] — финал. an[i] — анализ (или null для финала). */
   function terminal(fen) { const c = new Chess(fen); return c.isCheckmate() ? 'mate' : c.isGameOver() ? 'draw' : null; }
 
-  function grade(game, an) {
+  /* book[i]: ход по дебюту, в счёт ошибок и точности не идёт */
+  function grade(game, an, book = []) {
     const out = [];
     for (let i = 0; i < game.moves.length; i++) {
       const b = an[i], a = an[i + 1], end = terminal(game.fens[i + 1]);
       const wb = winp(b.lines[0]), wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]);
-      const u = game.moves[i], same = b.lines[0] && b.lines[0].pv[0] === u, loss = same ? 0 : Math.max(0, wb - wa);
-      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : cls(loss, same, b.lines[0], a && a.lines[0], end), same, felt: same ? 0 : end ? loss : felt(loss, b.lines[0], a && a.lines[0]) });
+      const u = game.moves[i], same = b.lines[0] && b.lines[0].pv[0] === u, loss = same || book[i] ? 0 : Math.max(0, wb - wa);
+      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : book[i] ? 'book' : cls(loss, same, b.lines[0], a && a.lines[0], end), same, book: !!book[i], felt: same || book[i] ? 0 : end ? loss : felt(loss, b.lines[0], a && a.lines[0]) });
     }
     return out;
   }
@@ -49,7 +50,7 @@
   /* Главные моменты стороны color. engine нужен, чтобы перепроверить их глубже. */
   async function moments(game, an, g, color, engine, prio, max = 5, tick) {
     const mine = g.filter(m => m.color === color);
-    let cand = mine.filter(m => m.felt >= 8 || (m.loss > .5 && an[m.i].lines[0].mate > 0 && an[m.i].lines[0].mate <= 2));
+    let cand = mine.filter(m => !m.book).filter(m => m.felt >= 8 || (m.loss > .5 && an[m.i].lines[0].mate > 0 && an[m.i].lines[0].mate <= 2));
     cand.sort((a, b) => (b.felt + (an[b.i].lines[0].mate === 1 ? 15 : 0)) - (a.felt + (an[a.i].lines[0].mate === 1 ? 15 : 0)));
     const out = [], fixed = {}; // fixed: ходы, которые при глубокой проверке оказались не так плохи
     for (const m of cand.slice(0, 7)) {

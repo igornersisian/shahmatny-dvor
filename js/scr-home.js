@@ -22,13 +22,14 @@ ${S().games.length ? `<section><h2>Последние партии</h2><ul class
 
   /* ---------- Соперники ---------- */
   let pickId = null, col = 'w';
-  const card = () => { const b = U.bot(pickId); return `<div class="hero"><span class="mug huge">${face(b.id)}</span><div><h2>${b.name}</h2><p class="lv">Уровень ${b.lvl} из 12 ${U.stars(b.id)}</p></div></div><p class="bub">${esc(b.say.hi[0])}</p><p class="ab">${b.about}</p>`; };
+  const rv = id => D.revMark(id) ? `<span class="rv">${icon('check')}Разобрано</span>` : '';
+  const card = () => { const b = U.bot(pickId); return `<div class="hero"><span class="mug huge">${face(b.id)}</span><div><h2>${b.name}</h2><p class="lv">Уровень ${b.lvl} из 12 ${U.stars(b.id)}${rv(b.id)}</p></div></div><p class="bub">${esc(b.say.hi[0])}</p><p class="ab">${b.about}</p>`; };
   const colors = act => `<div class="cols" role="radiogroup" aria-label="Цвет">${[['w', 'Белые'], ['r', 'Случайно'], ['b', 'Чёрные']].map(([c, n]) => `<button type="button" role="radio" aria-checked="${col === c}" data-act="${act}:${c}" aria-label="${n}" title="${n}">${c === 'r' ? `<span class="half">${D.piece('k', 'w')}${D.piece('k', 'b')}</span>` : D.piece('k', c)}</button>`).join('')}</div>`;
   U.screens.bots = () => {
     pickId = pickId || U.next().id;
     U.app.innerHTML = `<main class="pickbot"><header class="bar">${round('home', 'Во двор', 'back')}<div class="ttl"><b>Соседи</b></div>${round('settings', 'Настройки', 'gear')}</header><div class="cols2"><aside><div id="card">${card()}</div><div class="go">${colors('col')}${btn('playbot', `Играть<i class="whom">: ${U.bot(pickId).short}</i>`, 'main')}</div>${S().cur ? '<p class="muted sm">Незаконченная партия пропадёт.</p>' : ''}</aside>
-<div class="roster">${GROUPS.map((g, k) => `<section><h2>${g}</h2><div class="grid" role="radiogroup" aria-label="${g}">${BOTS.filter(b => b.group === k).map(b => `<button type="button" role="radio" aria-checked="${b.id === pickId}" class="bc" id="bot-${b.id}" data-act="pick:${b.id}"><span class="mug">${face(b.id)}</span><b>${b.short}</b><small>${b.tag}</small>${U.stars(b.id)}<em>${b.lvl}</em></button>`).join('')}</div></section>`).join('')}
-<p class="muted sm">Три звезды: победа, победа без подсказок и возвратов, исправленные ошибки в разборе победы.</p></div></div></main><div id="sheet"></div>`;
+<div class="roster">${GROUPS.map((g, k) => `<section><h2>${g}</h2><div class="grid" role="radiogroup" aria-label="${g}">${BOTS.filter(b => b.group === k).map(b => `<button type="button" role="radio" aria-checked="${b.id === pickId}" class="bc" id="bot-${b.id}" data-act="pick:${b.id}"><span class="mug">${face(b.id)}</span><b>${b.short}</b><small>${b.tag}</small>${U.stars(b.id)}${rv(b.id)}<em>${b.lvl}</em></button>`).join('')}</div></section>`).join('')}
+<p class="muted sm">Три звезды: победа, победа без возвратов хода, победа без подсказок. Разберёшь победу и исправишь ошибки, появится отметка «Разобрано».</p></div></div></main><div id="sheet"></div>`;
   };
   /* ---------- Партия с коучем ---------- */
   U.screens.coachset = () => {

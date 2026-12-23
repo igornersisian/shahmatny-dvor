@@ -1,0 +1,7 @@
+Piece sets
+- "Дворовые" and "Простые": drawn for this game.
+- "Классика": Colin M.L. Burnett (cburnett), GPL-2.0 or later, https://en.wikipedia.org/wiki/User:Cburnett,
+  files from https://github.com/lichess-org/lila (public/piece/cburnett)
+- "Игрушка": RhosGFX, CC0 1.0, https://rhosgfx.itch.io/, files from https://github.com/lichess-org/lila (public/piece/rhosgfx)
+
+Opening names: https://github.com/lichess-org/chess-openings (CC0 1.0), Russian names are ours.
