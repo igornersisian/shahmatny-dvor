@@ -9,7 +9,7 @@
 
   U.screens.review = ({ rec, an }) => {
     const base = D.fromMoves(rec.moves, rec.start || undefined); R = { rec, ...base, an: an || [], color: rec.color, ply: base.moves.length, st: 'load', fixed: {} }; X = null;
-    U.side = rec.color; U.app.innerHTML = U.table({ title: 'Разбор', sub: esc(rec.name), bar: true }); $('.table').dataset.need = 250; $('.table').classList.add('revt');
+    U.side = rec.color; U.app.innerHTML = U.table({ title: 'Разбор', sub: esc(rec.name), bar: true }); $('.table').dataset.need = innerHeight > 700 ? 290 : 250; $('.table').classList.add('revt');
     U.mkBoard({ flipped: R.color === 'b', onMove: tryIt }); U.board.set(R.fens.at(-1), { last: R.moves.at(-1), still: true }); U.ebar(50); prepare();
   };
   U.onFlipR = () => { if (R && R.st !== 'load') evalAt(R.ply); };
