@@ -30,7 +30,7 @@
       top: `<span class="mug sm">${oppFace()}</span><span class="nm"><b>${name}</b><span id="tk1"></span></span>${live() ? '' : '<p class="bubble" id="bsay" aria-live="polite" hidden></p>'}`,
       bottom: '<span class="nm me"><b>Ты</b><span id="tk0"></span></span><span class="turn" id="turn"></span>' });
     $('.table').dataset.need = live() ? 236 : 128;
-    $('#right').innerHTML = `<div id="talk"></div><div class="moves" id="moves" aria-label="Ходы партии"></div><div id="panel"></div>`;
+    $('#right').innerHTML = `<div id="talk"${live() ? '' : ' class="b"'}></div><div class="moves" id="moves" aria-label="Ходы партии"></div><div id="panel"></div>`;
     U.mkBoard({ flipped: G.color === 'b', onMove: myMove, onTouch: () => { if (G.view != null) { G.view = null; show({ still: true }); return true; } } });
     show({ still: true }); if (live() && S().live.bar) U.ebar(50);
   };

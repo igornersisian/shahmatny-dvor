@@ -5,8 +5,10 @@
   const CLASSES = [['best', 1.5], ['good', 5], ['inaccuracy', 10], ['mistake', 20], ['blunder', 101]];
   /* Когда партия уже решена, шансы почти не меняются. Чтобы отданный ферзь не звался лучшим ходом, смотрим ещё и на саму оценку. */
   const val = l => l.mate != null ? (l.mate > 0 ? 1 : -1) * (Math.abs(l.mate) <= 2 ? 1800 : 1200) : Math.max(-1200, Math.min(1200, l.cp));
+  /* Ощутимая цена хода: у того, кто уже без коня, шансы от отданного ферзя почти не падают, а ошибка всё равно грубая */
+  const felt = (loss, b, a) => { if (!b || !a) return loss; const x = val(b), y = -val(a), d = x - y; return x > -900 && y < 900 && d >= 300 ? Math.max(loss, d >= 500 ? 22 : 12) : loss; };
   const cls = (loss, same, b, a, end) => {
-    if (same) return 'best'; const k = CLASSES.find(x => loss < x[1])[0]; if (!b || !a || end || !['best', 'good'].includes(k)) return k;
+    if (same) return 'best'; if (!end) loss = felt(loss, b, a); const k = CLASSES.find(x => loss < x[1])[0]; if (!b || !a || end || !['best', 'good'].includes(k)) return k;
     const drop = val(b) + val(a); return drop >= 350 ? 'inaccuracy' : drop >= 120 ? 'good' : k;
   };
   const accOf = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
@@ -20,7 +22,7 @@
       const b = an[i], a = an[i + 1], end = terminal(game.fens[i + 1]);
       const wb = winp(b.lines[0]), wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]);
       const u = game.moves[i], same = b.lines[0] && b.lines[0].pv[0] === u, loss = same ? 0 : Math.max(0, wb - wa);
-      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : cls(loss, same, b.lines[0], a && a.lines[0], end), same });
+      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : cls(loss, same, b.lines[0], a && a.lines[0], end), same, felt: same ? 0 : end ? loss : felt(loss, b.lines[0], a && a.lines[0]) });
     }
     return out;
   }
@@ -47,8 +49,8 @@
   /* Главные моменты стороны color. engine нужен, чтобы перепроверить их глубже. */
   async function moments(game, an, g, color, engine, prio, max = 5, tick) {
     const mine = g.filter(m => m.color === color);
-    let cand = mine.filter(m => m.loss >= 8 || (m.loss > .5 && an[m.i].lines[0].mate > 0 && an[m.i].lines[0].mate <= 2));
-    cand.sort((a, b) => (b.loss + (an[b.i].lines[0].mate === 1 ? 15 : 0)) - (a.loss + (an[a.i].lines[0].mate === 1 ? 15 : 0)));
+    let cand = mine.filter(m => m.felt >= 8 || (m.loss > .5 && an[m.i].lines[0].mate > 0 && an[m.i].lines[0].mate <= 2));
+    cand.sort((a, b) => (b.felt + (an[b.i].lines[0].mate === 1 ? 15 : 0)) - (a.felt + (an[a.i].lines[0].mate === 1 ? 15 : 0)));
     const out = [], fixed = {}; // fixed: ходы, которые при глубокой проверке оказались не так плохи
     for (const m of cand.slice(0, 7)) {
       if (out.length === max) break;
@@ -56,7 +58,7 @@
       const b = await engine.analyse(fen, { nodes: 400000, multipv: 3, prio });
       const a = end ? null : await engine.analyse(next, { nodes: 300000, multipv: 1, prio });
       if (b.dropped || (a && a.dropped)) return null;
-      const wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]), loss = winp(b.lines[0]) - wa;
+      const wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]), loss = end ? winp(b.lines[0]) - wa : felt(winp(b.lines[0]) - wa, b.lines[0], a.lines[0]);
       if (tick) tick();
       if (b.lines[0].pv[0] === m.u) { fixed[m.i] = 0; continue; }
       if (loss < 7 && !(b.lines[0].mate > 0 && b.lines[0].mate <= 2)) { fixed[m.i] = Math.max(0, loss); continue; }
@@ -90,5 +92,5 @@
     const head = c.getHeaders ? c.getHeaders() : {};
     return { ...fromMoves(h.map(uci), head.FEN || null), head };
   }
-  Object.assign(D, { val, grade, curve, accuracy, moments, bestPraise, tryMove, fromMoves, fromPgn, terminal, cls });
+  Object.assign(D, { val, felt, grade, curve, accuracy, moments, bestPraise, tryMove, fromMoves, fromPgn, terminal, cls });
 })(globalThis.D);

@@ -24,7 +24,7 @@
       let k = 0; const ms = await D.moments(g, an, R.g, R.color, e, 2, 5, () => bar(70 + Math.min(26, ++k * 4))); if (stale(t) || !ms) return;
       R.deep = {}; ms.forEach(m => { R.deep[m.i] = m; m.done = null; }); R.ms = ms;
       R.j = []; for (let i = 0; i < R.moves.length; i++) {
-        const d = R.deep[i], prev = R.g[i - 1], o = { book: op.ply > i, prevLoss: prev ? prev.loss : 0, prevTo: i ? R.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(R.sans[i - 1]) };
+        const d = R.deep[i], prev = R.g[i - 1], o = { book: op.ply > i, prevLoss: prev ? prev.felt : 0, prevTo: i ? R.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(R.sans[i - 1]) };
         const j = D.judge(R.fens[i], R.moves[i], d ? d.b : an[i], d ? d.a : an[i + 1], d ? { ...o, book: false } : o);
         if (!d && ms.fixed[i] !== undefined && HARD.has(j.cls)) { j.cls = D.cls(ms.fixed[i], ms.fixed[i] < .01); if (!D.BAD.has(j.cls)) j.x = null; }
         if (d) j.x = d.x; R.j.push(j); if (i % 12 === 11) await U.wait(0); if (stale(t)) return;
@@ -43,7 +43,7 @@
   function summary() {
     R.st = 'sum'; X = null; const r = R.rec.res, key = r === 'win' ? 'win' : r === 'loss' ? 'lose' : r === 'draw' ? 'draw' : 'other', n = R.ms.length, h = D.habit(), v = COACHES[S().coach].v;
     R.hab = R.old ? null : h && (h.f === 'better' ? v.better : v.habit[h.f](h.n)); const cnt = c => k => R.j.filter((j, i) => j.cls === k && R.g[i].color === c).length, me = cnt(R.color), op = cnt(D.other(R.color)), foe = R.rec.bot ? U.bot(R.rec.bot).short : R.rec.coach ? COACHES[R.rec.coach].name.split(' ')[R.rec.coach === 'baron' ? 1 : 0] : 'Соперник';
-    const ok = R.ms.filter(m => m.done === 'ok').length, txt = R.seen ? `Исправлено ${ok} из ${n}.` + (ok < n ? ' Остальное ждёт в работе над ошибками.' : '') : line('sum', key) + ' ' + (n ? COACHES[S().coach].v.found(n) : line('clean'));
+    const ok = R.ms.filter(m => m.done === 'ok').length, txt = R.seen && n ? `Исправлено ${ok} из ${n}.` + (ok < n ? ' Остальное ждёт в работе над ошибками.' : '') : line('sum', key) + ' ' + (n ? COACHES[S().coach].v.found(n) : line('clean'));
     U.board.set(R.fens.at(-1), { last: R.moves.at(-1) }); U.board.allow(null); R.ply = R.moves.length; evalAt(R.ply);
     right(U.say([txt, R.seen ? null : R.hab], r === 'win' ? 'happy' : '', R.star ? `<p class="got">${star(1)}<span>Звезда за разбор победы</span></p>` : '') + graph()
       + `<div class="acts big">${btn('walk', R.seen ? 'Пройти ещё раз' : 'Смотреть разбор', 'main')}${R.rec.bot || R.rec.coach ? btn('again', 'Реванш') : btn('home', 'Во двор')}</div>`
