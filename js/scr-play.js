@@ -35,7 +35,7 @@
     G.sub = `${D.rank(G.bot.elo)}, ≈ ${G.bot.elo} Эло`; U.side = G.color; U.app.innerHTML = U.table({ title: live() ? 'Партия с коучем' : 'Партия', sub: G.sub, bar: live() && S().live.bar,
       top: `${live() ? '' : `<span class="mug sm">${oppFace()}</span>`}<span class="nm"><b>${name} ${U.elo(G.bot.elo)}</b><span id="tk1"></span></span>${live() ? '' : '<p class="bubble" id="bsay" aria-live="polite" hidden></p>'}`,
       bottom: `<span class="nm me"><b>Ты</b>${live() ? '' : '<span class="gst" id="gst"></span>'}<span id="tk0"></span></span><span class="turn" id="turn"></span>` });
-    $('.table').dataset.need = live() ? 236 : 128;
+    $('.table').dataset.need = live() ? 270 : 128; $('.table').classList.toggle('slim', live()); // с коучем на телефоне полоски игроков тоньше: место нужнее словам
     $('#right').innerHTML = `${live() ? '<div id="talk"></div>' : ''}<p class="opn" id="opn" hidden></p><div class="moves" id="moves" aria-label="Ходы партии"></div>${live() ? '' : '<div class="tipbox"><div id="talk" class="b"></div></div>'}<div id="panel"></div>`;
     U.mkBoard({ flipped: G.color === 'b', onMove: myMove, onTouch: () => G.view != null && !canFrom() });
     show({ still: true }); if (live() && S().live.bar) U.ebar(50);
