@@ -78,6 +78,7 @@
       else if (same && gap >= 15 && !(o.prevTo === m.to && o.prevTook) && wa > 25) cls = 'great';
     } else if ((cls === 'mistake' || cls === 'blunder') && o.prevLoss >= 10 && wa >= 40) cls = 'miss';
     const x = BAD.has(cls) ? explain(fen, u, b, a) : null;
+    if (cls === 'mistake' && LOSES.has(x.kind) && x.net <= -5) cls = 'blunder'; // отдать ладью или ферзя: всегда зевок
     if ((cls === 'mistake' || cls === 'blunder') && !end && /^missed/.test(x.kind) && D.val(a.lines[0]) <= -150) cls = 'miss'; // мог взять больше, но перевес остался
     return { cls, free, loss, felt: same ? 0 : end ? loss : D.felt(loss, b.lines[0], a.lines[0]), same, wb, wa, end, x, mer: BAD.has(cls) || end ? [] : merits(fen, u) };
   }

@@ -147,3 +147,4 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:124px}@media (min
 .wide .right>#talk.b:empty{min-height:0}:root:not(.wide) .right>#talk.b{order:3;min-height:0;margin-top:6px}
 .tools.ask{gap:8px}.tools.ask .btn{flex:1 1 0;min-height:52px}
 :root:not(.wide) #panel{position:sticky;bottom:0;z-index:3;background:var(--bg)}
+:root:not(.wide) .right{width:min(100vw,max(calc(var(--b) + 26px),560px));margin:0 auto}
