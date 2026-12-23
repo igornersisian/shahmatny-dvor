@@ -42,7 +42,7 @@
   /* ---------- Итог ---------- */
   function summary() {
     R.st = 'sum'; X = null; const r = R.rec.res, key = r === 'win' ? 'win' : r === 'loss' ? 'lose' : r === 'draw' ? 'draw' : 'other', n = R.ms.length, h = D.habit(), v = COACHES[S().coach].v;
-    R.hab = R.old ? null : h && (h.f === 'better' ? v.better : v.habit[h.f](h.n)); const cnt = c => k => R.j.filter((j, i) => j.cls === k && R.g[i].color === c).length, me = cnt(R.color), op = cnt(D.other(R.color)), foe = R.rec.bot ? U.bot(R.rec.bot).short : R.rec.coach ? COACHES[R.rec.coach].name.split(' ')[R.rec.coach === 'baron' ? 1 : 0] : 'Соперник';
+    R.hab = R.old ? null : h && !(h.f === 'better' && r === 'loss') && (h.f === 'better' ? v.better : v.habit[h.f](h.n)); const cnt = c => k => R.j.filter((j, i) => j.cls === k && R.g[i].color === c).length, me = cnt(R.color), op = cnt(D.other(R.color)), foe = R.rec.bot ? U.bot(R.rec.bot).short : R.rec.coach ? COACHES[R.rec.coach].name.split(' ')[R.rec.coach === 'baron' ? 1 : 0] : 'Соперник';
     const ok = R.ms.filter(m => m.done === 'ok').length, txt = R.seen && n ? `Исправлено ${ok} из ${n}.` + (ok < n ? ' Остальное ждёт в работе над ошибками.' : '') : line('sum', key) + ' ' + (n ? COACHES[S().coach].v.found(n) : line('clean'));
     U.board.set(R.fens.at(-1), { last: R.moves.at(-1) }); U.board.allow(null); R.ply = R.moves.length; evalAt(R.ply);
     right(U.say([txt, R.seen ? null : R.hab], r === 'win' ? 'happy' : '', R.star ? `<p class="got">${star(1)}<span>Звезда за разбор победы</span></p>` : '') + graph()

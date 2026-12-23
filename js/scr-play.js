@@ -47,7 +47,10 @@
   }
   function panel() {
     const n = G.view == null ? G.moves.length : G.view, can = !G.over && !G.wait && G.view == null && G.moves.length > (G.color === 'b' ? 1 : 0);
-    $('#panel').innerHTML = (G.over ? `<div class="acts big">${btn('torev', 'Разобрать партию', 'main')}${btn('again', 'Реванш')}</div>` : G.ask ? `<div class="acts big">${btn('yes', 'Походить', 'main', 'check')}${btn('no', 'Отмена')}</div>` : G.wait ? `<div class="acts big">${btn('undo', 'Вернуть ход', 'main', 'undo')}${btn('leave', 'Оставить')}</div>` : G.view != null ? `<div class="acts big">${btn('tolive', 'К партии', 'main')}</div>` : '')
+    /* Подтверждение встаёт на место кнопок, чтобы ничего не прыгало */
+    if (G.ask && !G.over) { $('#panel').innerHTML = `<nav class="tools ask">${btn('yes', 'Походить', 'main', 'check')}${btn('no', 'Отмена')}</nav>`; return; }
+    if (G.wait && !G.over) { $('#panel').innerHTML = `<nav class="tools ask">${btn('undo', 'Вернуть ход', 'main', 'undo')}${btn('leave', 'Оставить')}</nav>`; return; }
+    $('#panel').innerHTML = (G.over ? `<div class="acts big">${btn('torev', 'Разобрать партию', 'main')}${btn('again', 'Реванш')}</div>` : G.view != null ? `<div class="acts big">${btn('tolive', 'К партии', 'main')}</div>` : '')
       + `<nav class="tools">${tool('hint', G.hint ? 'Показать' : 'Подсказка', 'bulb', G.hint ? 'hot' : '', !myTurn())}${tool('undo', 'Вернуть', 'undo', '', !can && !G.wait)}${tool('prev', 'Назад', 'back', '', n < 1)}${tool('nextp', 'Вперёд', 'next', '', G.view == null)}${tool('menu', 'Ещё', 'more')}</nav>`;
   }
   const talk = (t, mood = '', extra = '', badge = '') => { if (!G) return; $('#talk').innerHTML = U.say(t, mood, extra, badge); G.talk = [t, mood, extra, badge]; };
