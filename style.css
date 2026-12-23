@@ -141,3 +141,4 @@ textarea{width:100%;padding:12px;border:1.5px solid var(--mut);border-radius:14p
 @media (max-width:359px){.lvls{grid-template-columns:1fr 1fr}.tool{font-size:13px}.tile{padding:12px}}
 html.proba::after{content:"Пробный режим";position:fixed;right:6px;bottom:4px;z-index:40;padding:2px 8px;border-radius:8px;background:#231d2b;color:#fff;font-size:13px;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.nm{font-style:normal}@media (min-width:900px){.nm{display:none}.roster section+section{margin-top:20px}}
