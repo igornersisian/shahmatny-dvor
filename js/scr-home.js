@@ -4,7 +4,8 @@
   const { U, icon, face, COACHES, plural, BOTS, GROUPS } = D, { $, $$, esc, btn, round } = U, S = () => D.S();
   const RES = { win: 'Победа', loss: 'Поражение', draw: 'Ничья', other: 'Партия' };
   const LVL = ['Первые шаги', 'Новичок', 'Любитель', 'Крепкий', 'Сильный', 'Без поддавков'];
-  U.LVL = LVL; U.next = () => BOTS.find(b => !D.stars(b.id)[0]) || BOTS.at(-1);
+  U.LVL = LVL; /* Кого предложить: проиграл соседу, значит снова он; выиграл, значит следующий по силе */
+  U.next = () => { const g = S().games.find(x => x.bot), i = g ? BOTS.findIndex(b => b.id === g.bot) : -1; if (i >= 0 && g.res !== 'win') return BOTS[i]; return BOTS.slice(i + 1).find(b => !D.stars(b.id)[0]) || BOTS.find(b => !D.stars(b.id)[0]) || BOTS.at(-1); };
   U.oppOf = c => c.mode === 'coach' ? { face: c.coach || S().coach, name: COACHES[c.coach || S().coach].name } : { face: c.bot, name: U.bot(c.bot).name };
 
   U.screens.home = () => {
@@ -56,6 +57,6 @@ ${S().games.length ? `<section><h2>Последние партии</h2><ul class
     col: c => { col = c; again('bots', `[data-act="col:${c}"]`); }, ccol: c => { col = c; again('coachset', `[data-act="ccol:${c}"]`); },
     coach: id => { S().coach = id; D.save(); again('coachset', '#coach-' + id); }, lvl: i => { S().live.lvl = +i; D.save(); again('coachset', `[data-act="lvl:${i}"]`); },
     ltog: k => { S().live[k] = !S().live[k]; D.save(); again('coachset', `[data-act="ltog:${k}"]`); },
-    playbot: () => U.newGame({ mode: 'bot', bot: pickId }, col), playcoach: () => U.newGame({ mode: 'coach', coach: S().coach, lvl: S().live.lvl }, col), open: i => U.go('review', { rec: S().games[+i] })
+    playbot: () => { const bot = pickId; pickId = null; U.newGame({ mode: 'bot', bot }, col); }, playcoach: () => U.newGame({ mode: 'coach', coach: S().coach, lvl: S().live.lvl }, col), open: i => U.go('review', { rec: S().games[+i] })
   });
 })(globalThis.D);

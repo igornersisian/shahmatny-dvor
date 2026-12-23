@@ -2,7 +2,7 @@
 (function (D) {
   'use strict';
   /* Адрес с #proba открывает пробный режим: своя отдельная память, прогресс игрока не трогается */
-  const TEST = globalThis.location && location.hash === '#proba', KEY = TEST ? 'shah-dvor-proba' : 'shah-dvor-1', fresh = () => ({ v: 1, coach: 'zahar', vol: 2, theme: 'wood', dots: true, queen: false, confirm: false, bots: {}, cwins: {}, live: { bar: true, warn: true, stop: true, lvl: 1 }, games: [], errs: [], cur: null });
+  const TEST = globalThis.location && location.hash === '#proba', KEY = TEST ? 'shah-dvor-proba' : 'shah-dvor-1', fresh = () => ({ v: 1, coach: 'zahar', vol: 2, theme: 'wood', look: 'auto', dots: true, queen: false, confirm: false, bots: {}, cwins: {}, live: { bar: true, warn: true, stop: true, lvl: 1 }, games: [], errs: [], cur: null });
   let S = fresh();
   D.load = snap => { let s = snap; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (s && s.v === 1) { const f = fresh(); S = { ...f, ...s, live: { ...f.live, ...(s.live || {}) } }; if (s.vol === undefined && s.sound === false) S.vol = 0; delete S.sound; } return S; };
   D.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };

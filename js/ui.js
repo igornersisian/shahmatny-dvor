@@ -75,12 +75,13 @@
   const seg = (act, list, cur, label) => `<div class="set"><b>${label}</b><div class="seg" role="radiogroup" aria-label="${label}">${list.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === cur}" data-act="${act}:${v}">${n}</button>`).join('')}</div></div>`;
   U.tog = (act, on, label, note = '') => `<button type="button" class="tog" role="switch" aria-checked="${!!on}" data-act="${act}"><span><b>${label}</b>${note ? `<small>${note}</small>` : ''}</span><i></i></button>`;
   U.seg = seg;
-  U.theme = () => { root.dataset.board = S().theme; };
-  const settings = () => U.sheet(`<h2>Настройки</h2>${seg('vol', [[0, 'Выкл'], [1, 'Тише'], [2, 'Обычно']], S().vol, 'Звук')}${`<div class="set"><b>Доска</b><div class="themes" role="radiogroup" aria-label="Доска">${THEMES.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === S().theme}" data-act="theme:${v}" data-board="${v}"><span class="sw">${'<i></i><i></i><i></i><i></i>'}</span>${n}</button>`).join('')}</div></div>`}${U.tog('dots', S().dots, 'Показывать, куда можно ходить')}${U.tog('confirm', S().confirm, 'Подтверждать ход', 'Для телефона, если палец промахивается')}${U.tog('queen', S().queen, 'Сразу превращать пешку в ферзя')}${U.settingsExtra ? U.settingsExtra() : ''}`);
+  let host; /* тему, которую задала сама страница, не теряем */
+  U.theme = () => { root.dataset.board = S().theme; if (host === undefined) host = root.dataset.theme || ''; const v = S().look === 'auto' ? host : S().look; if (v) root.dataset.theme = v; else delete root.dataset.theme; };
+  const settings = () => U.sheet(`<h2>Настройки</h2>${seg('vol', [[0, 'Выкл'], [1, 'Тише'], [2, 'Обычно']], S().vol, 'Звук')}${`<div class="set"><b>Доска</b><div class="themes" role="radiogroup" aria-label="Доска">${THEMES.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === S().theme}" data-act="theme:${v}" data-board="${v}"><span class="sw">${'<i></i><i></i><i></i><i></i>'}</span>${n}</button>`).join('')}</div></div>`}${seg('look', [['auto', 'Как в системе'], ['light', 'Светлое'], ['dark', 'Тёмное']], S().look, 'Оформление')}${U.tog('dots', S().dots, 'Показывать, куда можно ходить')}${U.tog('confirm', S().confirm, 'Подтверждать ход', 'Для телефона, если палец промахивается')}${U.tog('queen', S().queen, 'Сразу превращать пешку в ферзя')}${U.settingsExtra ? U.settingsExtra() : ''}`);
   Object.assign(U.A, {
     mute: () => { const v = S().vol; S().vol = v ? 0 : S().was || 2; if (v) S().was = v; D.save(); $$('[data-act=mute]').forEach(b => { b.outerHTML = U.mute(); }); D.play('move'); },
     confirm: () => { S().confirm = !S().confirm; D.save(); settings(); }, settings, close: U.close, home: () => U.go('home'),
-    vol: v => { S().vol = +v; D.save(); $$('[data-act=mute]').forEach(b => { b.outerHTML = U.mute(); }); settings(); D.play('move'); }, theme: v => { S().theme = v; D.save(); U.theme(); settings(); },
+    vol: v => { S().vol = +v; D.save(); $$('[data-act=mute]').forEach(b => { b.outerHTML = U.mute(); }); settings(); D.play('move'); }, look: v => { S().look = v; D.save(); U.theme(); settings(); }, theme: v => { S().theme = v; D.save(); U.theme(); settings(); },
     dots: () => { S().dots = !S().dots; D.save(); if (U.board) U.board.paint(); settings(); }, queen: () => { S().queen = !S().queen; D.save(); settings(); }
   });
 
