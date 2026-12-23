@@ -87,7 +87,7 @@
     const t = U.token; if (/\+/.test(m.san)) return void botSay('check', .85); if (/^O-O/.test(m.san)) return void botSay('castle', .8); if (m.captured && D.V[m.captured] >= 3) return void botSay('take', .75);
     const a = await flush(G.an[n]), b = n > 1 ? await flush(G.an[n - 2]) : null; if (stale(t) || G.moves.length !== n + 1) return; // n: позиция перед ходом соседа
     if (a && b && !G.over) { const now = D.winp(a.lines[0]), was = D.winp(b.lines[0]); if (now - was > 18) return void botSay('luck', .8); if (was - now > 18) return void botSay('bad', .7); }
-    if (n > 3) botSay('mid', .16);
+    const q = n - (G.saidAt || 0); if (n > 3) botSay('mid', q >= 10 ? .7 : q >= 6 ? .35 : .08); // чем дольше сосед молчал, тем скорее заговорит
   }
 
   /* ---------- Коуч по ходу партии ---------- */
