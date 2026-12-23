@@ -114,7 +114,7 @@ textarea{width:100%;padding:12px;border:1.5px solid var(--mut);border-radius:14p
 .lab{display:flex;gap:6px;align-items:center;font-size:15px}
 .rule{padding-top:7px;border-top:1.5px solid color-mix(in srgb,var(--ink) 16%,transparent);font-weight:600}.was,.step{font-size:14px;color:var(--mut)}.say .was{color:inherit;opacity:.8}.step{padding:6px 2px 0}
 .moves{display:flex;gap:1px;align-items:center;overflow-x:auto;scrollbar-width:none;white-space:nowrap;min-height:44px;flex:none;position:relative}.moves::-webkit-scrollbar{display:none}
-.no{color:var(--mut);padding-left:7px;font-size:14px}.mv{display:flex;gap:4px;align-items:center;min-height:40px;padding:3px 7px;border-radius:8px;border:0;background:none;font-size:15px;flex:none}.mv.on{background:var(--yel);color:#231d2b;font-weight:600}.mv .bdg{width:17px;height:17px}.empty{padding:0 7px;font-size:15px}
+.no{flex:none;color:var(--mut);padding-left:7px;font-size:14px}.mv{display:flex;gap:4px;align-items:center;min-height:40px;padding:3px 7px;border-radius:8px;border:0;background:none;font-size:15px;flex:none}.mv.on{background:var(--yel);color:#231d2b;font-weight:600}.mv .bdg{width:17px;height:17px}.empty{padding:0 7px;font-size:15px}
 #panel{display:grid;gap:8px}
 .tools{display:flex;gap:2px;align-items:stretch;position:sticky;bottom:0;background:var(--bg);padding:6px 0 8px;z-index:3}.tools>*{flex:1 1 0}.tools .btn{flex:1.5 1 0}
 .tool{display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;padding:4px 1px;border:0;border-radius:13px;background:none;font-size:13px;line-height:1.1}.tool:disabled{opacity:.38}.tool.hot{background:var(--teal);color:#fff}
@@ -142,4 +142,4 @@ textarea{width:100%;padding:12px;border:1.5px solid var(--mut);border-radius:14p
 html.proba::after{content:"Пробный режим";position:fixed;right:6px;bottom:4px;z-index:40;padding:2px 8px;border-radius:8px;background:#231d2b;color:#fff;font-size:13px;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .whom{font-style:normal}@media (min-width:900px){.whom{display:none}.roster section+section{margin-top:20px}.pickbot .hero{min-height:122px}.pickbot .bub{min-height:66px;display:flex;align-items:center}.pickbot .ab{min-height:70px}}
-html.proba .board{cursor:pointer}.wide .right>#talk{min-height:124px}
+html.proba .board{cursor:pointer}.wide .right>#talk{min-height:124px}@media (min-height:740px){:root:not(.wide) .right>#talk{min-height:94px}}

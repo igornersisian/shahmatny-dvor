@@ -115,13 +115,17 @@
     const t = targets(c, m.to).filter(x => x.type !== 'k');
     if (t[0]) { // нападение стоящее, только если саму фигуру нельзя выгодно забрать
       const l = loot(c.fen()).find(x => x.sq === m.to);
-      if (!l) out.push({ k: 'attack', type: t[0].type, sq: t[0].sq });
+      if (!l) { const at = { k: 'attack', type: t[0].type, sq: t[0].sq }, d = out.findIndex(x => x.k === 'develop'); if (d >= 0 && V[at.type] >= 3) out.splice(d, 0, at); else out.push(at); }
     }
     const was = canFlip(new Chess(fen)) ? loot(flip(fen)) : [];
     const now = loot(c.fen());
+    /* Взяли фигуру, и взяли с выгодой: это главная причина, остальное потом */
+    if (m.captured && V[m.captured] >= 3 && !m.promotion) { const back = c.attackers(m.to, c.turn()).length; if (!back || V[m.captured] - V[m.piece] >= 2) out.unshift({ k: 'take', type: m.captured, free: !back, sq: m.to }); }
     const saved = was.find(x => x.gain >= 1 && x.type !== 'p' && !now.some(y => y.sq === (x.sq === m.from ? m.to : x.sq)));
     if (m.captured && V[m.captured] === V[m.piece] && V[m.piece] >= 3) out.push({ k: 'trade', type: m.captured });
-    if (saved) out.unshift({ k: 'save', type: saved.type, sq: saved.sq, moved: saved.sq === m.from });
+    if (saved && !(out[0] && out[0].k === 'take')) out.unshift({ k: 'save', type: saved.type, sq: saved.sq, moved: saved.sq === m.from });
+    if (m.promotion) out.unshift({ k: 'promo', type: m.promotion });
+    out.forEach(x => { x.i = n; });
     return out;
   }
 

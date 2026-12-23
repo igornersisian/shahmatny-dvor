@@ -35,7 +35,7 @@
   /* Шкала: w от 0 до 100, доля белых */
   U.ebar = (w, l, turn) => {
     const e = $('#ebar'); if (!e) return; const flip = U.board && U.board.flipped; e.classList.toggle('fl', !!flip); e.style.setProperty('--w', (w <= 0 ? 0 : w >= 100 ? 100 : Math.max(3, Math.min(97, w))).toFixed(1) + '%');
-    let t = ''; if (l) { const s = turn === 'w' ? 1 : -1; t = l.mate != null ? 'М' + Math.abs(l.mate) : Math.abs(l.cp / 100).toFixed(1); e.setAttribute('aria-label', l.mate != null ? `Мат за ${U.moves(Math.abs(l.mate))} у ${l.mate * s > 0 ? 'белых' : 'чёрных'}` : `Оценка ${(l.cp * s / 100).toFixed(1)} в пользу белых`); }
+    let t = ''; if (l) { const s = turn === 'w' ? 1 : -1; t = l.mate != null ? 'М' + Math.abs(l.mate) : (v => v.toFixed(v < 9.95 ? 1 : 0))(Math.abs(l.cp / 100)); e.setAttribute('aria-label', l.mate != null ? `Мат за ${U.moves(Math.abs(l.mate))} у ${l.mate * s > 0 ? 'белых' : 'чёрных'}` : `Оценка ${(l.cp * s / 100).toFixed(1)} в пользу белых`); }
     e.classList.toggle('bl', w < 50); $('b', e).textContent = t;
   };
   /* Снятые фигуры и перевес */

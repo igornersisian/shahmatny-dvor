@@ -107,7 +107,7 @@
     const t = U.token, i = G.moves.length, co = S().coach, was = G.ev && (G.color === 'w' ? G.ev[0] : 100 - G.ev[0]); let a = await flush(G.an[i]); if (stale(t) || G.moves.length !== i || G.view != null) return;
     if (!a) { G.an[i] = U.eng().analyse(G.fens[i], { nodes: 180000, multipv: 3, prio: 6 }); a = await G.an[i]; if (stale(t) || G.moves.length !== i || !a.lines.length) return; }
     bar(a, i); const now = D.winp(a.lines[0]); G.gave = was == null ? 0 : Math.max(0, now - was);
-    const full = Math.ceil(i / 2), tip = full >= 12 && full - (G.tipAt || 0) >= 8 ? (now > 80 ? 'ahead' : now < 22 ? 'behind' : null) : null, r = D.onReply(co, G.fens[i], { warn: S().live.warn, gave: G.gave, tip, known: G.warned });
+    const full = Math.ceil(i / 2), tip = full >= 12 && full - (G.tipAt || 0) >= 8 ? (now > 80 ? 'ahead' : now < 22 ? 'behind' : null) : null, r = D.onReply(co, G.fens[i], { warn: S().live.warn, gave: G.gave, win: a.lines[0].mate, tip, known: G.warned });
     if (tip && r.t === COACHES[co].v.play[tip]) G.tipAt = full; G.warned = r.sq || null;
     const fb = G.fb; talk(r.idle && fb ? [fb.t] : [fb && fb.t, r.t], r.mood || G.mood, '', fb ? fb.cls : ''); if (r.arrow) U.board.marks(r.sq ? { [r.sq]: 'warn' } : {}, [[r.arrow, 'bad']]);
   }

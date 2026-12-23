@@ -9,7 +9,7 @@
     if (l.mate > 0 && l.mate <= 5) { h.n = l.mate; h.key = l.mate === 1 ? 'mate1' : best.check ? 'mate' : 'mateq'; return h; }
     if (c.isCheck()) { h.key = 'escape'; h.t = { type: best.piece, sq: best.from }; h.squares = [best.from]; return h; }
     const r = run(fen, l.pv), won = D.cancel(r.took, r.gave);
-    if (r.diff >= 1 && won.lost.length && !r.promo.length) { h.win = won; h.key = best.captured ? 'win' : best.check ? 'check' : 'combo'; return h; }
+    if (r.diff >= 1 && won.lost.length && !r.promo.length) { h.win = won; h.far = run(fen, l.pv.slice(0, 5)).diff < 1; h.key = best.captured ? 'win' : best.check ? 'check' : 'combo'; return h; }
     if (mer[0] && mer[0].k === 'save') { h.key = 'danger'; h.t = { type: mer[0].type, sq: mer[0].sq }; h.squares = [mer[0].sq]; return h; }
     const danger = canFlip(c) ? loot(flip(fen)).find(x => x.gain >= 1) : null;
     if (danger && danger.type === 'p') { const x = new Chess(fen); mv(x, l.pv[0]); if (!loot(x.fen()).some(y => y.sq === danger.sq)) { h.key = 'danger'; h.t = danger; h.squares = [danger.sq]; return h; } }
@@ -22,7 +22,7 @@
   const hintText = (coach, h) => fix(COACHES[coach].v.hint[h.key](W(h)));
   function hintShow(coach, h) {
     const w = W(h);
-    w.why = h.n === 1 ? '' : h.n ? `Это мат за ${w.n}.` : h.win ? `В итоге плюс ${D.trade(h.win, 'n')}.` : h.key === 'escape' && !(h.mer && h.mer.length) ? '' : D.cap(D.merText(coach, { merits: h.mer }));
+    w.why = h.n === 1 ? '' : h.n ? `Это мат за ${w.n}.` : h.win ? `${h.far ? 'Через несколько ходов выходит' : 'В итоге'} плюс ${D.trade(h.win, 'n')}.` : h.key === 'escape' && !(h.mer && h.mer.length) ? '' : D.cap(D.merText(coach, { merits: h.mer }));
     return fix(COACHES[coach].v.hint.show(w)).trim();
   }
   Object.assign(D, { hint, hintText, hintShow });
