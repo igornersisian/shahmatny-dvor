@@ -144,7 +144,8 @@ html.proba::after{content:"Пробный режим";position:fixed;right:6px;b
 .whom{font-style:normal}@media (min-width:900px){.whom{display:none}.roster section+section{margin-top:20px}.pickbot .hero{min-height:122px}.pickbot .bub{min-height:66px;display:flex;align-items:center}.pickbot .ab{min-height:70px}}
 html.proba .board{cursor:pointer}.wide .right>#talk{min-height:124px}@media (min-height:740px){:root:not(.wide) .right>#talk{min-height:94px}}
 @media (max-width:700px){html{scrollbar-width:none}}
-.wide .right>#talk.b:empty{min-height:0}:root:not(.wide) .right>#talk.b{order:3;min-height:0;margin-top:6px}
+/* подсказка в партии с соседом: на телефоне ложится поверх списка ходов, чтобы кнопки не прыгали и текст не уезжал за край */
+.wide .over{order:-1}:root:not(.wide) .over{position:relative;height:0;z-index:4}:root:not(.wide) #talk.b{position:absolute;inset:auto 0 0;background:var(--bg)}:root:not(.wide) #talk.b .coach{margin:4px 0 8px}:root:not(.wide) #talk.b .mug{width:44px;height:44px;border-radius:14px}:root:not(.wide) #talk.b .say{font-size:15px;line-height:1.35;padding:8px 12px;min-height:44px;align-content:center}
 .tools.ask{gap:8px}.tools.ask .btn{flex:1 1 0;min-height:52px}
 :root:not(.wide) #panel{position:sticky;bottom:0;z-index:3;background:var(--bg)}
 :root:not(.wide) .right{width:min(100vw,max(calc(var(--b) + 26px),560px));margin:0 auto}
