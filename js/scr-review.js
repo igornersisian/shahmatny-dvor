@@ -57,7 +57,8 @@
     b.set(R.fens[p], { last: p ? R.moves[i] : null, badges: j ? { [R.moves[i].slice(2, 4)]: j.cls } : {} }); b.allow(null); b.marks({}, arrows); evalAt(p);
     const txt = !p ? COACHES[co].v.rev.start : (j['t' + co] = j['t' + co] || D.comment(co, j, { mine, self: R.rec.coach === co, fen: R.fens[i], u: R.moves[i], opening: R.op.name && D.opening(R.moves.slice(0, p)).name, lastBook: p === R.op.ply }));
     const rule = m ? (m['r' + co] = m['r' + co] || D.tell(co, m.x).rule) : '', bt = bad && (m ? m.x.best : desc(mv(new Chess(R.fens[i]), best)));
-    const extra = (bad && mine ? `<p class="bet">${esc(COACHES[co].v.rev.better(say(bt)))}</p>` : '') + (rule ? `<p class="rule">${esc(rule)}</p>` : '');
+    const named = bt && JSON.stringify(txt).toLowerCase().includes(say(bt).toLowerCase()); // лучший ход уже назван в самой реплике
+    const extra = (bad && mine && !named ? `<p class="bet">${esc(COACHES[co].v.rev.better(say(bt)))}</p>` : '') + (rule ? `<p class="rule">${esc(rule)}</p>` : '');
     const acts = bad && mine ? `<div class="acts">${m ? btn('retry', m.done === 'ok' ? 'Исправлено' : 'Переиграть', m.done === 'ok' ? 'done' : 'teal', 'retry') : ''}${j.x && j.x.replyPv.length ? btn('line:bad', 'Что дальше', '', 'play') : ''}${btn('line:good', 'Как лучше', '', 'play')}</div>` : '';
     draw(U.say(txt, mine && (j.cls === 'great' || j.cls === 'brill' || j.end === 'mate') ? 'happy' : bad && mine && HARD.has(j.cls) ? 'shocked' : '', extra, j ? j.cls : ''), acts);
   }

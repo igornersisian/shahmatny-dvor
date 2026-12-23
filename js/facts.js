@@ -120,7 +120,7 @@
     const was = canFlip(new Chess(fen)) ? loot(flip(fen)) : [];
     const now = loot(c.fen());
     /* Взяли фигуру, и взяли с выгодой: это главная причина, остальное потом */
-    if (m.captured && V[m.captured] >= 3 && !m.promotion) { const back = c.attackers(m.to, c.turn()).length; if (!back || V[m.captured] - V[m.piece] >= 2) out.unshift({ k: 'take', type: m.captured, free: !back, sq: m.to }); }
+    if (m.captured && !m.promotion) { const back = c.attackers(m.to, c.turn()).length; if (!back || V[m.captured] - V[m.piece] >= 2) out.unshift({ k: 'take', type: m.captured, free: !back, sq: m.to }); }
     const saved = was.find(x => x.gain >= 1 && x.type !== 'p' && !now.some(y => y.sq === (x.sq === m.from ? m.to : x.sq)));
     if (m.captured && V[m.captured] === V[m.piece] && V[m.piece] >= 3) out.push({ k: 'trade', type: m.captured });
     if (saved && !(out[0] && out[0].k === 'take')) out.unshift({ k: 'save', type: saved.type, sq: saved.sq, moved: saved.sq === m.from });
@@ -176,7 +176,7 @@
     if (rb && rb.diff - net >= 1 && rb.diff >= 1) {
       const bb = cancel(rb.took, rb.gave); d.win = bb; d.winNet = rb.diff;
       if (bb.lost.length) {
-        const first = rb.ev[0].m;
+        const first = rb.ev[0].m; if (m.captured && net >= 1) return { ...d, kind: 'missed_more' }; // своё взял, но рядом лежало больше
         if (first.captured) {
           const t = first.isEnPassant && first.isEnPassant() ? first.to[0] + first.from[1] : first.to;
           d.target = { type: first.captured, sq: t }; d.guarded = c0.attackers(t, other(me)).length > 0;
@@ -192,7 +192,7 @@
     return net <= -1 ? { ...d, kind: 'lesser' } : d;
   }
 
-  const FAMILY = { allow_mate1: 'mate', allow_mate: 'mate', missed_mate1: 'mate', missed_mate: 'mate', moved_into: 'hang', ignored_threat: 'hang', undefended: 'hang', opened_line: 'hang', hanging: 'hang', fork: 'tactic', check_then: 'tactic', lose_soon: 'tactic', promo: 'tactic', missed_free: 'miss', missed_fork: 'miss', missed_combo: 'miss', missed_promo: 'miss', stalemate: 'draw', draw: 'draw', lost_castle: 'plan', drift: 'plan', race: 'plan', lesser: 'plan' };
+  const FAMILY = { allow_mate1: 'mate', allow_mate: 'mate', missed_mate1: 'mate', missed_mate: 'mate', moved_into: 'hang', ignored_threat: 'hang', undefended: 'hang', opened_line: 'hang', hanging: 'hang', fork: 'tactic', check_then: 'tactic', lose_soon: 'tactic', promo: 'tactic', missed_free: 'miss', missed_fork: 'miss', missed_combo: 'miss', missed_more: 'miss', missed_promo: 'miss', stalemate: 'draw', draw: 'draw', lost_castle: 'plan', drift: 'plan', race: 'plan', lesser: 'plan' };
 
   Object.assign(D, { V, other, uci, mv, winp, pieces, flip, canFlip, see, loot, run, cancel, targets, between, desc, merits, explain, FAMILY });
 })(globalThis.D = globalThis.D || {});
