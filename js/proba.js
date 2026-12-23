@@ -68,3 +68,39 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   (async () => { await wait(300); for (const m of list) for (const id of ['zahar', 'baron']) { const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:3px;align-items:center;height:96px'; row.innerHTML = `<b style="width:62px">${m}</b><span style="width:92px;height:92px;flex:none">${D.liveFace(id)}</span>`; box.append(row); D.cast(id, 'calm'); await wait(900); const src = row.querySelector('svg'); D.cast(id, m); for (let i = 0; i < N; i++) { const c = document.createElement('span'); c.style.cssText = 'width:92px;height:92px;flex:none'; const k = src.cloneNode(true); k.classList.remove('act'); c.append(k); row.append(c); await wait(STEP * (i > 5 ? 3 : 1)); } src.classList.remove('act'); } document.title = 'кадры готовы'; })();
 })(globalThis.D);
+/* ?play=zina,b,30,20#proba или ?play=zahar:2,w,30,15#proba: сам играет в настоящем браузере, нажимая на доску и кнопки, как человек.
+   Поля: сосед или коуч:ступень, цвет, сколько своих ходов, доля нарочно плохих ходов в процентах. ?play=...&hint: иногда берёт подсказку, &back: возвращается назад и играет оттуда.
+   После каждого шага сверяет фигуры с позицией, клетки, пока фигура в руке, и не уехала ли разметка. */
+(function (D) {
+  'use strict';
+  const q = new URLSearchParams(location.search), v = q.get('play'); if (!v) return;
+  const U = D.U, $ = s => document.querySelector(s), [who, col, N, bad] = v.split(','), [co, lvl] = who.split(':'), err = [], said = [], log = $('#probe') || (() => { const p = document.createElement('pre'); p.id = 'probe'; p.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;margin:0;padding:4px 8px;max-width:60vw;white-space:pre-wrap;font:11px/1.3 monospace;background:#fff;color:#111;border-radius:6px;opacity:.92'; document.body.append(p); return p; })();
+  const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (f, ms, what) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) { err.push('не дождался: ' + what); return false; } await wait(40); } return true; };
+  const G = () => U.game(), B = () => U.board, fail = t => { if (err.length < 14 && !err.includes(t)) err.push(t); }, press = s => { const e = $(s); if (!e) return fail('нет кнопки ' + s); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!hit || !(e.contains(hit) || hit.contains(e))) fail('кнопка закрыта или за краем: ' + s); e.click(); return true; };
+  const ev = (t, s) => { const b = B(), r = b.el.getBoundingClientRect(), k = r.width / 8, [x, y] = b.xy(s), cx = r.left + (x + .5) * k, cy = r.top + (y + .5) * k; (t === 'pointerdown' ? document.elementFromPoint(cx, cy) || b.el : b.el).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: cx, clientY: cy, pointerType: 'mouse' })); };
+  function look(when) {
+    const b = B(), el = b && b.el; if (!el) return; const R = el.getBoundingClientRect(), k = R.width / 8, c = G() && G().chess;
+    for (const s in b.map) { const r = b.map[s].getBoundingClientRect(), [x, y] = b.xy(s); if (Math.abs(r.left - R.left - x * k) > .7 || Math.abs(r.top - R.top - y * k) > .7 || Math.abs(r.width - k) > .7) { fail(when + ': клетка ' + s); break; } }
+    const doc = document.documentElement; if (doc.scrollWidth > innerWidth + 1) fail(when + ': страница шире окна'); if (R.right > innerWidth + 1 || R.bottom > innerHeight + 1 || R.left < -1) fail(when + ': доска за краем');
+    const p = $('#panel'), pr = p && p.getBoundingClientRect(); if (pr && pr.height && (pr.bottom > innerHeight + 1)) fail(`${when}: кнопки ниже экрана на ${Math.round(pr.bottom - innerHeight)}`);
+    const t = $('#talk .say'), m = $('#moves'); if (t && m && m.offsetParent) { const a = t.getBoundingClientRect(), z = m.getBoundingClientRect(); if (z.height && a.bottom > z.top + 1 && a.top < z.bottom - 1 && a.right > z.left && a.left < z.right) fail(when + ': реплика налезла на ходы'); }
+    if (t) { const a = t.getBoundingClientRect(); if (a.bottom > innerHeight + 1) fail(when + ': реплика за краем'); if (t.scrollHeight > t.clientHeight + 2 && getComputedStyle(t).overflowY === 'hidden') fail(when + ': реплика обрезана'); }
+    if (when === 'покой' && c && G().view == null) { const want = {}; for (const row of c.board()) for (const f of row) if (f) want[f.square] = f.color + f.type; for (const e of el.querySelectorAll('.pc,.piece')) { const r = e.getBoundingClientRect(); if (r.width && (Math.abs(((r.left + r.width / 2 - R.left) / k) % 1 - .5) > .08)) { fail('фигура не по центру клетки'); break; } } }
+  }
+  const words = () => { const t = ($('#talk .say') || $('#bsay') || {}).innerText; if (t && said.at(-1) !== t && !($('#bsay') || {}).hidden) said.push(t); };
+  (async () => {
+    await until(() => D.U.engine, 9000, 'движок'); const coach = lvl !== undefined; if (coach) D.S().coach = co; U.newGame(coach ? { mode: 'coach', coach: co, lvl: +lvl } : { mode: 'bot', bot: co }, col); const e = await U.engine(); let hints = 0, back = false;
+    for (let i = 0; i < +N && !G().over; i++) {
+      if (!await until(() => G().over || (G().chess.turn() === G().color && !G().think && !G().busy) || G().wait, 60000, 'ход соперника')) break; if (G().over) break; await wait(500); words(); look('покой');
+      if (G().wait) { press(Math.random() < .6 ? '[data-act=undo]' : '[data-act=leave]'); await wait(700); i--; words(); continue; }
+      if (q.has('hint') && i > 3 && i % 5 === 0) { hints++; press('[data-act=hint]'); await until(() => G().hint, 30000, 'подсказка'); await wait(500); words(); look('подсказка'); }
+      if (q.has('back') && !back && i === 8) { back = true; const l = [...document.querySelectorAll('#moves [data-act^="at:"],#moves button')]; if (l[4]) { l[4].click(); await wait(400); look('история'); if ($('[data-act=from]')) { press('[data-act=from]'); await wait(600); look('отсюда'); continue; } fail('нет «Играть отсюда»'); } }
+      const f = G().chess.fen(), legal = G().chess.moves({ verbose: true }); let u; if (Math.random() * 100 < +bad) { const m = legal[Math.random() * legal.length | 0]; u = m.from + m.to + (m.promotion || ''); } else u = (await e.analyse(f, { nodes: 60000, prio: 8 })).lines[0].pv[0];
+      if (G().chess.fen() !== f) continue; const n = G().moves.length, a = u.slice(0, 2), z = u.slice(2, 4);
+      ev('pointerdown', a); if (i % 2) { await wait(60); ev('pointermove', z); await wait(60); look('в руке'); ev('pointerup', z); } else { ev('pointerup', a); await wait(80); look('выбрана'); ev('pointerdown', z); ev('pointerup', z); }
+      if (u.length === 5) { await wait(200); const pr = document.querySelector('.prow'); if (!pr) fail('нет выбора фигуры'); else { const r = pr.getBoundingClientRect(), R = B().el.getBoundingClientRect(); if (r.left < R.left - 1 || r.right > R.right + 1 || r.top < R.top - 1 || r.bottom > R.bottom + 1) fail('выбор фигуры за доской'); if (q.has('promo')) return void (log.textContent = 'выбор фигуры'); pr.firstElementChild.click(); } }
+      if (!await until(() => G().moves.length !== n || G().over, 3000, `ход ${u} не сделался`)) break; log.textContent = `ходов ${i + 1}, ошибок ${err.length}`;
+    }
+    await wait(1200); words(); look('конец'); log.textContent = `СЫГРАНО ${v} итог ${G().over || 'идёт'}, полуходов ${G().moves.length}, подсказок ${hints}, ошибок ${err.length}\n${err.join('\n')}`; console.log(said.join('\n')); D.SAID = said; if (q.has('said')) { log.style.maxHeight = '95vh'; log.style.overflow = 'auto'; log.textContent += '\n' + said.join('\n'); } document.title = 'сыграно';
+  })().catch(x => { log.textContent = 'СБОЙ ' + x.stack; document.title = 'сыграно'; });
+})(globalThis.D);
