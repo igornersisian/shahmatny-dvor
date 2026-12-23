@@ -2,21 +2,21 @@
 (function (D) {
   'use strict';
   const { U, icon, star, face, COACHES, cap, say } = D, { $, esc, btn, tool, line } = U, S = () => D.S();
-  const FORCE = ['gosha', 'tonya', 'vadik', 'raya', 'boris', 'nyura']; // сила коуча по ступеням
+  // сила коуча по ступеням
   let G = null; U.game = () => G; U.endPause = 1100;
   const live = () => G.mode === 'coach', stale = t => t !== U.token || !G;
-  const setup = o => { const c = o.mode === 'coach'; return { mode: c ? 'coach' : 'bot', id: c ? null : o.bot, coach: c ? o.coach : null, lvl: o.lvl || 0, bot: c ? { ...U.bot(FORCE[o.lvl || 0]), style: {} } : U.bot(o.bot), color: 'w', start: o.start || null, chess: new Chess(o.start || U.START), moves: [], sans: [], caps: [], fens: [o.start || U.START], cut: null, an: [], hints: 0, backs: 0, over: null, view: null, hint: null, cls: [], gave: 0, busy: false, wait: false }; };
+  const setup = o => { const c = o.mode === 'coach'; return { mode: c ? 'coach' : 'bot', id: c ? null : o.bot, coach: c ? o.coach : null, lvl: o.lvl || 0, bot: c ? { ...U.bot(D.FORCE[o.lvl || 0]), style: {} } : U.bot(o.bot), color: 'w', start: o.start || null, chess: new Chess(o.start || U.START), moves: [], sans: [], caps: [], fens: [o.start || U.START], cut: null, an: [], hints: 0, backs: 0, over: null, view: null, hint: null, cls: [], gave: 0, busy: false, wait: false }; };
 
   U.newGame = (o, color) => {
     if (color === 'r') color = Math.random() < .5 ? 'w' : 'b';
     G = setup(o); G.color = color; S().cur = null; D.save(); U.go('play');
-    if (live()) talk(D.playLine_(S().coach, 'play', 'hi')); else botSay('hi');
+    if (live()) talk(D.playLine_(S().coach, 'play', 'hi')); else { D.newTalk(); const last = S().games[0]; botSay(last && last.bot === G.bot.id ? 'again' : 'hi'); }
     if (G.chess.turn() !== color) reply(); else warm();
   };
   /* Новая партия с позиции, до которой дошли в старой: из разбора и после конца партии */
   U.playAt = (o, color, start, moves) => {
     G = setup({ ...o, start }); G.color = color; G.backs = 1; for (const u of moves) push(D.mv(G.chess, u)); if (G.chess.isGameOver()) return; if (live()) S().coach = o.coach || S().coach; keep(); U.go('play');
-    if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); seed(); } else botSay('mid'); if (G.chess.turn() !== color) reply(); else warm();
+    if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); seed(); } else botSay('back'); if (G.chess.turn() !== color) reply(); else warm();
   };
   U.resume = () => {
     const c = S().cur; if (!c) return; G = setup(c); G.color = c.color; G.hints = c.hints; G.backs = c.backs; for (const u of c.moves) push(D.mv(G.chess, u)); if (live()) S().coach = c.coach || S().coach;
@@ -32,8 +32,8 @@
   const oppFace = m => live() ? face(S().coach, m) : face(G.id);
   U.screens.play = () => {
     const name = live() ? COACHES[S().coach].name : G.bot.short;
-    G.sub = live() ? U.LVL[G.lvl] : `Уровень ${G.bot.lvl} из 12`; U.side = G.color; U.app.innerHTML = U.table({ title: live() ? 'Партия с коучем' : 'Партия', sub: G.sub, bar: live() && S().live.bar,
-      top: `${live() ? '' : `<span class="mug sm">${oppFace()}</span>`}<span class="nm"><b>${name}</b><span id="tk1"></span></span>${live() ? '' : '<p class="bubble" id="bsay" aria-live="polite" hidden></p>'}`,
+    G.sub = `${D.rank(G.bot.elo)}, ≈ ${G.bot.elo} Эло`; U.side = G.color; U.app.innerHTML = U.table({ title: live() ? 'Партия с коучем' : 'Партия', sub: G.sub, bar: live() && S().live.bar,
+      top: `${live() ? '' : `<span class="mug sm">${oppFace()}</span>`}<span class="nm"><b>${name} ${U.elo(G.bot.elo)}</b><span id="tk1"></span></span>${live() ? '' : '<p class="bubble" id="bsay" aria-live="polite" hidden></p>'}`,
       bottom: `<span class="nm me"><b>Ты</b>${live() ? '' : '<span class="gst" id="gst"></span>'}<span id="tk0"></span></span><span class="turn" id="turn"></span>` });
     $('.table').dataset.need = live() ? 236 : 128;
     $('#right').innerHTML = `${live() ? '<div id="talk"></div>' : ''}<p class="opn" id="opn" hidden></p><div class="moves" id="moves" aria-label="Ходы партии"></div>${live() ? '' : '<div class="tipbox"><div id="talk" class="b"></div></div>'}<div id="panel"></div>`;
@@ -70,7 +70,7 @@
       + `<nav class="tools">${tool('hint', (G.hint ? 'Показать' : 'Подсказка') + cost(2), 'bulb', G.hint ? 'hot' : '', !myTurn())}${tool('undo', 'Вернуть' + cost(1), 'undo', '', !can && !G.wait)}${tool('prev', 'Назад', 'back', '', n < 1)}${tool('nextp', 'Вперёд', 'next', '', G.view == null)}${tool('menu', 'Ещё', 'more')}</nav>`;
   }
   const talk = (t, mood = '', extra = '', badge = '') => { if (!G) return; $('#talk').innerHTML = U.say(t, mood, extra, badge); G.talk = [t, mood, extra, badge]; };
-  function botSay(k, p = 1) { if (live() || Math.random() > p) return false; const e = $('#bsay'), t = D.botLine(G.bot, k); if (!e || !t) return false; e.hidden = false; e.textContent = t; G.saidAt = G.moves.length; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); return true; }
+  function botSay(k, p = 1, o = '') { if (live() || Math.random() > p) return false; const e = $('#bsay'), t = e && D.botLine(G.bot, k, o); if (!e || !t) return false; e.hidden = false; e.textContent = t; G.saidAt = G.moves.length; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); return true; }
 
   /* ---------- Ходы ---------- */
   function apply(u) {
@@ -87,7 +87,7 @@
       const c = new Chess(from ? G.fens[G.view] : G.fens.at(-1)); D.mv(c, u); G.ask = u; U.board.set(c.fen(), { last: u }); U.board.allow(null); panel(); return;
     }
     G.ask = null; if (from) trim(G.view); else G.cut = null; const at = Date.now(), m = apply(u); if (live()) { const over = finish(); if (!over) { show(); coachMove(m, at); } return; }
-    if (finish()) return; show(); if (G.moves.length - (G.saidAt || 0) > 3) $('#bsay').hidden = true; if (/\+/.test(m.san)) botSay('checked', .8); else if (m.captured && D.V[m.captured] >= 3) botSay('lost', .75); if ($('#talk').innerHTML) $('#talk').innerHTML = ''; reply(m);
+    if (finish()) return; show(); if (G.moves.length - (G.saidAt || 0) > 3) $('#bsay').hidden = true; seen(m); if ($('#talk').innerHTML) $('#talk').innerHTML = ''; reply(m);
   }
   async function reply(prev) {
     const t = U.token, n = G.moves.length, t0 = Date.now(); let e; try { e = await U.engine(); } catch (x) { if (!stale(t)) talk(U.ENGERR, 'shocked'); return; }
@@ -98,13 +98,24 @@
     if (live()) { warm(); return after(n); } warm(); chatter(m, n);
     const p = U.board.takePre(); if (p) { await U.wait(90); if (!stale(t) && myTurn()) myMove(p); }
   }
-  /* Реплика соседа зависит от того, что случилось на доске */
+  /* Реплика соседа зависит от того, что случилось на доске. Сначала редкие события, потом обычные, просто так говорит реже всего */
+  const once = (k, p, o) => { G.did = G.did || {}; return !G.did[k] && (G.did[k] = 1) && botSay(k, p, o); };
+  const seen = m => m.promotion ? botSay('promo2') : m.captured === 'q' ? botSay('lostq') : /\+/.test(m.san) ? botSay('checked', .7) : m.captured && D.V[m.captured] >= 3 ? botSay('lost', .7) : /^O-O/.test(m.san) && once('cas2', .5);
+  const few = f => [...f.split(' ')[0]].reduce((s, x) => s + ({ n: 3, b: 3, r: 5, q: 9 }[x.toLowerCase()] || 0), 0) <= 20;
   async function chatter(m, n) {
-    const t = U.token; if (/\+/.test(m.san)) return void botSay('check', .85); if (/^O-O/.test(m.san)) return void botSay('castle', .8); if (m.captured && D.V[m.captured] >= 3) return void botSay('take', .75);
-    const a = await flush(G.an[n]), b = n > 1 ? await flush(G.an[n - 2]) : null; if (stale(t) || G.moves.length !== n + 1) return; // n: позиция перед ходом соседа
-    if (a && b && !G.over) { const now = D.winp(a.lines[0]), was = D.winp(b.lines[0]); if (now - was > 18) return void botSay('luck', .8); if (was - now > 18) return void botSay('bad', .7); }
-    const q = n - (G.saidAt || 0); if (n > 3) botSay('mid', q >= 10 ? .7 : q >= 6 ? .35 : .08); // чем дольше сосед молчал, тем скорее заговорит
+    waitSay(); const t = U.token;
+    if (m.promotion) return void botSay('promo'); if (m.captured === 'q') return void botSay('takeq'); if (/\+/.test(m.san)) return void botSay('check', .75); if (/^O-O/.test(m.san)) return void botSay('castle', .75); if (m.captured && D.V[m.captured] >= 3) return void botSay('take', .7);
+    const op = n >= 3 && n <= 14 && D.openingOf(G.fens).name; if (op && n >= 5 && once('open', .85, op.split(':')[0])) return;
+    const [now, mine, was] = (await Promise.all([n, n - 1, n - 2].map(i => i >= 0 ? flush(G.an[i]) : null))); if (stale(t) || G.moves.length !== n + 1 || G.over) return; // n: позиция перед ходом соседа, n - 1: перед твоим
+    const p = now ? D.winp(now.lines[0]) : 50; if (now && mine) {
+      const y = D.winp(mine.lines[0]), l2 = mine.lines[1], hit = mine.lines[0].pv[0] === G.moves[n - 1];
+      if (p - (100 - y) > 16) return void botSay('luck', .8); if (was && D.winp(was.lines[0]) - (100 - y) > 16 && p < 60) return void botSay('bad', .75);
+      if (hit && l2 && y - D.winp(l2) > 14 && !D.mv(new Chess(G.fens[n - 1]), G.moves[n - 1]).captured) return void botSay('good', .8);
+    }
+    if (few(G.fens.at(-1)) && once('end', .9)) return; const q = n - (G.saidAt || 0); if (n > 12 && q > 4) { if (p > 80 && once('up', .8)) return; if (p < 20 && once('down', .8)) return; }
+    if (n > 3) botSay('mid', q >= 10 ? .7 : q >= 6 ? .35 : .08); // чем дольше сосед молчал, тем скорее заговорит
   }
+  let slowT; function waitSay() { clearTimeout(slowT); if (live() || (G.slow || 0) >= 2) return; const t = U.token, n = G.moves.length; slowT = setTimeout(() => { if (stale(t) || G.over || n !== G.moves.length || document.hidden || $('#sheet').innerHTML) return; G.slow = (G.slow || 0) + 1; botSay('slow'); }, 40000 + Math.random() * 25000); }
 
   /* ---------- Коуч по ходу партии ---------- */
   /* О дебюте говорим один раз: когда появилось название с новой идеей */

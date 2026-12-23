@@ -3,8 +3,8 @@
   'use strict';
   const { U, icon, face, COACHES, plural, BOTS, GROUPS } = D, { $, $$, esc, btn, round } = U, S = () => D.S();
   const RES = { win: 'Победа', loss: 'Поражение', draw: 'Ничья', other: 'Партия' };
-  const LVL = ['Первые шаги', 'Новичок', 'Любитель', 'Крепкий', 'Сильный', 'Без поддавков'];
-  U.LVL = LVL; /* Кого предложить: проиграл соседу, значит снова он; выиграл, значит следующий по силе */
+  const LVL = D.FORCE.map(id => { const e = U.bot(id).elo; return [D.rank(e), e]; });
+  U.LVL = LVL; U.elo = e => `<i class="elo" title="Примерный Эло">≈ ${e}</i>`; /* Кого предложить: проиграл соседу, значит снова он; выиграл, значит следующий по силе */
   U.next = () => { const g = S().games.find(x => x.bot), i = g ? BOTS.findIndex(b => b.id === g.bot) : -1; if (i >= 0 && g.res !== 'win') return BOTS[i]; return BOTS.slice(i + 1).find(b => !D.stars(b.id)[0]) || BOTS.find(b => !D.stars(b.id)[0]) || BOTS.at(-1); };
   U.oppOf = c => c.mode === 'coach' ? { face: c.coach || S().coach, name: COACHES[c.coach || S().coach].name } : { face: c.bot, name: U.bot(c.bot).name };
 
@@ -23,20 +23,20 @@ ${S().games.length ? `<section><h2>Последние партии</h2><ul class
   /* ---------- Соперники ---------- */
   let pickId = null, col = 'w';
   const rv = id => D.revMark(id) ? `<span class="rv">${icon('check')}Разобрано</span>` : '';
-  const card = () => { const b = U.bot(pickId); return `<div class="hero"><span class="mug huge">${face(b.id)}</span><div><h2>${b.name}</h2><p class="lv">Уровень ${b.lvl} из 12 ${U.stars(b.id)}${rv(b.id)}</p></div></div><p class="bub">${esc(b.say.hi[0])}</p><p class="ab">${b.about}</p>`; };
+  const card = () => { const b = U.bot(pickId); return `<div class="hero"><span class="mug huge">${face(b.id)}</span><div><h2>${b.name}</h2><p class="lv">${D.rank(b.elo)}, примерно ${b.elo} Эло ${U.stars(b.id)}${rv(b.id)}</p></div></div><p class="bub">${esc(D.LINES[b.id].hi[0])}</p><p class="ab">${b.about}</p>`; };
   const colors = act => `<div class="cols" role="radiogroup" aria-label="Цвет">${[['w', 'Белые'], ['r', 'Случайно'], ['b', 'Чёрные']].map(([c, n]) => `<button type="button" role="radio" aria-checked="${col === c}" data-act="${act}:${c}" aria-label="${n}" title="${n}">${c === 'r' ? `<span class="half">${D.piece('k', 'w')}${D.piece('k', 'b')}</span>` : D.piece('k', c)}</button>`).join('')}</div>`;
   U.screens.bots = () => {
     pickId = pickId || U.next().id;
     U.app.innerHTML = `<main class="pickbot"><header class="bar">${round('home', 'Во двор', 'back')}<div class="ttl"><b>Соседи</b></div>${round('settings', 'Настройки', 'gear')}</header><div class="cols2"><aside><div id="card">${card()}</div><div class="go">${colors('col')}${btn('playbot', `Играть<i class="whom">: ${U.bot(pickId).short}</i>`, 'main')}</div>${S().cur ? '<p class="muted sm">Незаконченная партия пропадёт.</p>' : ''}</aside>
-<div class="roster">${GROUPS.map((g, k) => `<section><h2>${g}</h2><div class="grid" role="radiogroup" aria-label="${g}">${BOTS.filter(b => b.group === k).map(b => `<button type="button" role="radio" aria-checked="${b.id === pickId}" class="bc" id="bot-${b.id}" data-act="pick:${b.id}"><span class="mug">${face(b.id)}</span><b>${b.short}</b><small>${b.tag}</small>${U.stars(b.id)}${rv(b.id)}<em>${b.lvl}</em></button>`).join('')}</div></section>`).join('')}
-<p class="muted sm">Три звезды: победа, победа без возвратов хода, победа без подсказок. Разберёшь победу и исправишь ошибки, появится отметка «Разобрано».</p></div></div></main><div id="sheet"></div>`;
+<div class="roster">${GROUPS.map((g, k) => `<section><h2>${g}</h2><div class="grid" role="radiogroup" aria-label="${g}">${BOTS.filter(b => b.group === k).map(b => `<button type="button" role="radio" aria-checked="${b.id === pickId}" class="bc" id="bot-${b.id}" data-act="pick:${b.id}"><span class="mug">${face(b.id)}</span><b>${b.short}</b><small>${b.tag}</small>${U.stars(b.id)}${rv(b.id)}<em aria-label="примерно ${b.elo} Эло">${b.elo}</em></button>`).join('')}</div></section>`).join('')}
+<p class="muted sm">Число у соседа: примерный Эло. Соседи много играли между собой и с движком, у которого рейтинг известен. У живых игроков на разных сайтах он немного другой.</p><p class="muted sm">Три звезды: победа, победа без возвратов хода, победа без подсказок. Разберёшь победу и исправишь ошибки, появится отметка «Разобрано».</p></div></div></main><div id="sheet"></div>`;
   };
   /* ---------- Партия с коучем ---------- */
   U.screens.coachset = () => {
     const l = S().live;
     U.app.innerHTML = `<main class="pickbot one"><header class="bar">${round('home', 'Во двор', 'back')}<div class="ttl"><b>Партия с коучем</b></div>${round('settings', 'Настройки', 'gear')}</header><div class="wrap">
 <div class="two" role="radiogroup" aria-label="Коуч">${Object.values(COACHES).map(c => `<button type="button" role="radio" aria-checked="${S().coach === c.id}" class="pick p-${c.id}" id="coach-${c.id}" data-act="coach:${c.id}">${face(c.id, S().coach === c.id ? 'happy' : '')}<b>${c.name}</b><small>${c.tag}</small></button>`).join('')}</div>
-<h2>Как играет</h2><div class="lvls" role="radiogroup" aria-label="Сила">${LVL.map((n, i) => `<button type="button" role="radio" aria-checked="${l.lvl === i}" data-act="lvl:${i}">${n}</button>`).join('')}</div>
+<h2>Как играет</h2><div class="lvls" role="radiogroup" aria-label="Сила">${LVL.map(([n, e], i) => `<button type="button" role="radio" aria-checked="${l.lvl === i}" data-act="lvl:${i}">${n}<small>≈ ${e} Эло</small></button>`).join('')}</div>
 <h2>Как помогает</h2>${U.tog('ltog:stop', l.stop, 'Останавливать на ошибке', 'Скажет, что не так, и предложит вернуть ход')}${U.tog('ltog:warn', l.warn, 'Предупреждать об угрозах', 'Покажет стрелкой, на что нацелился')}${U.tog('ltog:bar', l.bar, 'Шкала, у кого перевес')}
 <div class="go">${colors('ccol')}${btn('playcoach', 'Начать партию', 'main')}</div>${S().cur ? '<p class="muted sm">Незаконченная партия пропадёт.</p>' : ''}</div></main><div id="sheet"></div>`;
   };
