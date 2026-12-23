@@ -169,3 +169,4 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 .opn{font-size:14.5px;font-weight:600;color:var(--teal-ink);padding:0 6px 4px;line-height:1.25;flex:none}:root:not(.wide) .opn{display:none}.ttl small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:root:not(.wide) .ttl small.on{color:var(--teal-ink);font-weight:600}
 
 .wide .s-n,:root:not(.wide) .s-w{display:none}
+.wide .revt .coach .mug{width:104px;height:104px;border-radius:26px}

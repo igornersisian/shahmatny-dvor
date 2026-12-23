@@ -9,7 +9,7 @@
 
   U.screens.review = ({ rec, an }) => {
     const base = D.fromMoves(rec.moves, rec.start || undefined); R = { rec, ...base, an: an || [], color: rec.color, ply: base.moves.length, st: 'load', fixed: {} }; X = null;
-    U.side = rec.color; U.app.innerHTML = U.table({ title: 'Разбор', sub: esc(rec.name), bar: true }); $('.table').dataset.need = 250;
+    U.side = rec.color; U.app.innerHTML = U.table({ title: 'Разбор', sub: esc(rec.name), bar: true }); $('.table').dataset.need = 250; $('.table').classList.add('revt');
     U.mkBoard({ flipped: R.color === 'b', onMove: tryIt }); U.board.set(R.fens.at(-1), { last: R.moves.at(-1), still: true }); U.ebar(50); prepare();
   };
   U.onFlipR = () => { if (R && R.st !== 'load') evalAt(R.ply); };
@@ -55,7 +55,7 @@
   function show(p) {
     if (!R || !R.j) return; U.token++; X = null; R.st = 'walk'; R.ply = p = Math.max(0, Math.min(R.moves.length, p)); const i = p - 1, j = p ? R.j[i] : null, mine = p && R.g[i].color === R.color, m = R.deep[i], co = S().coach, b = U.board;
     const best = j && R.a[i].lines[0].pv[0], bad = j && D.BAD.has(j.cls), arrows = []; if (bad) arrows.push([m ? m.x.bestPv[0] : best, 'good']);
-    b.set(R.fens[p], { last: p ? R.moves[i] : null, badges: j ? { [R.moves[i].slice(2, 4)]: j.cls } : {} }); b.allow(null); b.marks({}, arrows); evalAt(p); { const nm = R.op.names[p], s = $('#sub'); s.textContent = nm || R.rec.name; s.classList.toggle('on', !!nm); }
+    b.set(R.fens[p], { last: p ? R.moves[i] : null, badges: j ? { [R.moves[i].slice(2, 4)]: j.cls } : {} }); b.allow(null); b.marks({}, arrows); evalAt(p); { const nm = R.op.names[p], s = $('#sub'); s.innerHTML = `<span class="s-w">${U.esc(R.rec.name)}</span><span class="s-n">${U.esc(nm || R.rec.name)}</span>`; s.classList.toggle('on', !!nm); }
     const txt = !p ? COACHES[co].v.rev.start : (j['t' + co] = j['t' + co] || D.comment(co, j, { mine, self: R.rec.coach === co, fen: R.fens[i], u: R.moves[i], opening: R.op.names[p], fresh: R.op.names[p] !== R.op.names[p - 1] && R.op.names[p] ? (seenIdea(p) ? 'name' : 'idea') : '', lastBook: p === R.op.ply }));
     const rule = m ? (m['r' + co] = m['r' + co] || D.tell(co, m.x).rule) : '', bt = bad && (m ? m.x.best : desc(mv(new Chess(R.fens[i]), best)));
     const named = bt && JSON.stringify(txt).toLowerCase().includes(say(bt).toLowerCase()); // лучший ход уже назван в самой реплике
