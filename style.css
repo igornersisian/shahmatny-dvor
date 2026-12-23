@@ -97,7 +97,7 @@ textarea{width:100%;padding:12px;border:1.5px solid var(--mut);border-radius:14p
 .sq i{position:absolute;font:600 13px/1 Golos,sans-serif;pointer-events:none}.cr{left:3px;top:3px}.cf{right:3px;bottom:2px}
 .sq.last{background:var(--last)}.sq.dk.last{background:var(--lastd)}.sq.sel{background:#8cc9b4}.sq.pre{background:#d9857a}.sq.chk{background:radial-gradient(circle,#ff5a4d 20%,#cf3a33 85%)}
 .sq.dot::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#1f3b2f4d}.sq.cap::after{content:"";position:absolute;inset:3%;border-radius:50%;border:calc(var(--b)/90) solid #1f3b2f4d}
-.sq.over{box-shadow:inset 0 0 0 calc(var(--b)/130) #fff}.sq.h-hint{box-shadow:inset 0 0 0 calc(var(--b)/90) var(--teal)}.sq.h-warn{box-shadow:inset 0 0 0 calc(var(--b)/90) var(--bad)}.sq.cur{box-shadow:inset 0 0 0 4px var(--yel)}
+.sq.aim{box-shadow:inset 0 0 0 calc(var(--b)/130) #fff}.sq.h-hint{box-shadow:inset 0 0 0 calc(var(--b)/90) var(--teal)}.sq.h-warn{box-shadow:inset 0 0 0 calc(var(--b)/90) var(--bad)}.sq.cur{box-shadow:inset 0 0 0 4px var(--yel)}
 .pcs,.arr,.bgs{position:absolute;inset:0;pointer-events:none}.arr{width:100%;height:100%;opacity:.85;z-index:2}.bgs{z-index:3}
 .pcw{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .16s ease-out}.pcw.now,.pcw.drag{transition:none}.pcw.drag{z-index:5}.pcw.gone{opacity:0;transition:opacity .12s .06s}
 .pcw.drag .pc{filter:drop-shadow(0 5px 5px #0005)}
@@ -145,7 +145,7 @@ html.proba::after{content:"Пробный режим";position:fixed;right:6px;b
 html.proba .board{cursor:pointer}.wide .right>#talk{min-height:124px}@media (min-height:740px){:root:not(.wide) .right>#talk{min-height:94px}}
 @media (max-width:700px){html{scrollbar-width:none}}
 /* подсказка в партии с соседом: на телефоне ложится поверх списка ходов, чтобы кнопки не прыгали и текст не уезжал за край */
-.wide .over{order:-1}:root:not(.wide) .over{position:relative;height:0;z-index:4}:root:not(.wide) #talk.b{position:absolute;inset:auto 0 0;background:var(--bg)}:root:not(.wide) #talk.b .coach{margin:4px 0 8px}:root:not(.wide) #talk.b .mug{width:44px;height:44px;border-radius:14px}:root:not(.wide) #talk.b .say{font-size:15px;line-height:1.35;padding:8px 12px;min-height:44px;align-content:center}
+.wide .tipbox{order:-1}:root:not(.wide) .tipbox{position:relative;height:0;z-index:4}:root:not(.wide) #talk.b{position:absolute;inset:auto 0 0;background:var(--bg)}:root:not(.wide) #talk.b .coach{margin:4px 0 8px}:root:not(.wide) #talk.b .mug{width:44px;height:44px;border-radius:14px}:root:not(.wide) #talk.b .say{font-size:15px;line-height:1.35;padding:8px 12px;min-height:44px;align-content:center}
 .tools.ask{gap:8px}.tools.ask .btn{flex:1 1 0;min-height:52px}
 :root:not(.wide) #panel{position:sticky;bottom:0;z-index:3;background:var(--bg)}
 :root:not(.wide) .right{width:min(100vw,max(calc(var(--b) + 26px),560px));margin:0 auto}

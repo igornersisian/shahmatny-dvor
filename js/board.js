@@ -64,7 +64,7 @@
       const to = this.sel ? this.legal(this.sel) : [], dots = this.o.dots ? this.o.dots() : true;
       for (const s in this.map) {
         const e = this.map[s], l = this.last && (this.last.slice(0, 2) === s || this.last.slice(2, 4) === s), pr = this.pre && (this.pre.slice(0, 2) === s || this.pre.slice(2, 4) === s);
-        e.className = `sq ${e.classList.contains('lt') ? 'lt' : 'dk'}${l ? ' last' : ''}${pr ? ' pre' : ''}${s === chk ? ' chk' : ''}${s === this.sel ? ' sel' : ''}${dots && to.some(m => m.to === s) ? (to.some(m => m.to === s && m.captured) ? ' cap' : ' dot') : ''}${this.hl[s] ? ' h-' + this.hl[s] : ''}${this.over === s ? ' over' : ''}${this.kb && s === this.cur ? ' cur' : ''}`;
+        e.className = `sq ${e.classList.contains('lt') ? 'lt' : 'dk'}${l ? ' last' : ''}${pr ? ' pre' : ''}${s === chk ? ' chk' : ''}${s === this.sel ? ' sel' : ''}${dots && to.some(m => m.to === s) ? (to.some(m => m.to === s && m.captured) ? ' cap' : ' dot') : ''}${this.hl[s] ? ' h-' + this.hl[s] : ''}${this.over === s ? ' aim' : ''}${this.kb && s === this.cur ? ' cur' : ''}`;
       }
       this.el.classList.toggle('picked', !!this.sel);
     }
