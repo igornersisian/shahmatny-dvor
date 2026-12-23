@@ -143,3 +143,4 @@ html.proba::after{content:"Пробный режим";position:fixed;right:6px;b
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .whom{font-style:normal}@media (min-width:900px){.whom{display:none}.roster section+section{margin-top:20px}.pickbot .hero{min-height:122px}.pickbot .bub{min-height:66px;display:flex;align-items:center}.pickbot .ab{min-height:70px}}
 html.proba .board{cursor:pointer}.wide .right>#talk{min-height:124px}@media (min-height:740px){:root:not(.wide) .right>#talk{min-height:94px}}
+@media (max-width:700px){html{scrollbar-width:none}}

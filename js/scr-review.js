@@ -29,7 +29,7 @@
         if (!d && ms.fixed[i] !== undefined && HARD.has(j.cls)) { j.cls = D.cls(ms.fixed[i], ms.fixed[i] < .01); if (!D.BAD.has(j.cls)) j.x = null; }
         if (d) j.x = d.x; R.j.push(j); if (i % 12 === 11) await U.wait(0); if (stale(t)) return;
       }
-      R.keys = []; R.j.forEach((j, i) => { const mine = R.g[i].color === R.color; if (R.deep[i] || (mine && (j.cls === 'brill' || j.cls === 'great')) || (!mine && (j.cls === 'blunder' || j.cls === 'miss')) || (op.ply > 1 && i === op.ply - 1)) R.keys.push(i); });
+      R.keys = []; R.j.forEach((j, i) => { const mine = R.g[i].color === R.color; if (R.deep[i] || (mine && (j.cls === 'brill' || j.cls === 'great' || j.free)) || (!mine && (j.cls === 'blunder' || j.cls === 'miss')) || (op.ply > 1 && i === op.ply - 1)) R.keys.push(i); });
       R.rec.acc = R.acc; R.rec.fams = [...new Set(ms.map(m => D.FAMILY[m.x.kind]))]; R.old = S().games.findIndex(x => x.t === R.rec.t) > 0; ms.forEach(m => D.addErr(m, R.rec.bot)); D.save(); bar(100); summary();
     } catch (x) { if (!stale(t)) right(U.say(U.ENGERR, 'shocked')); if (D.debug) throw x; }
   }
@@ -55,7 +55,7 @@
     if (!R || !R.j) return; U.token++; X = null; R.st = 'walk'; R.ply = p = Math.max(0, Math.min(R.moves.length, p)); const i = p - 1, j = p ? R.j[i] : null, mine = p && R.g[i].color === R.color, m = R.deep[i], co = S().coach, b = U.board;
     const best = j && R.a[i].lines[0].pv[0], bad = j && D.BAD.has(j.cls), arrows = []; if (bad) arrows.push([m ? m.x.bestPv[0] : best, 'good']);
     b.set(R.fens[p], { last: p ? R.moves[i] : null, badges: j ? { [R.moves[i].slice(2, 4)]: j.cls } : {} }); b.allow(null); b.marks({}, arrows); evalAt(p);
-    const txt = !p ? COACHES[co].v.rev.start : (j['t' + co] = j['t' + co] || D.comment(co, j, { mine, fen: R.fens[i], u: R.moves[i], opening: R.op.name && D.opening(R.moves.slice(0, p)).name, lastBook: p === R.op.ply }));
+    const txt = !p ? COACHES[co].v.rev.start : (j['t' + co] = j['t' + co] || D.comment(co, j, { mine, self: R.rec.coach === co, fen: R.fens[i], u: R.moves[i], opening: R.op.name && D.opening(R.moves.slice(0, p)).name, lastBook: p === R.op.ply }));
     const rule = m ? (m['r' + co] = m['r' + co] || D.tell(co, m.x).rule) : '', bt = bad && (m ? m.x.best : desc(mv(new Chess(R.fens[i]), best)));
     const extra = (bad && mine ? `<p class="bet">${esc(COACHES[co].v.rev.better(say(bt)))}</p>` : '') + (rule ? `<p class="rule">${esc(rule)}</p>` : '');
     const acts = bad && mine ? `<div class="acts">${m ? btn('retry', m.done === 'ok' ? 'Исправлено' : 'Переиграть', m.done === 'ok' ? 'done' : 'teal', 'retry') : ''}${j.x && j.x.replyPv.length ? btn('line:bad', 'Что дальше', '', 'play') : ''}${btn('line:good', 'Как лучше', '', 'play')}</div>` : '';
