@@ -1,0 +1,61 @@
+/* Двор, выбор соперника, выбор партии с коучем, вставка своей партии */
+(function (D) {
+  'use strict';
+  const { U, icon, face, COACHES, plural, BOTS, GROUPS } = D, { $, $$, esc, btn, round } = U, S = () => D.S();
+  const RES = { win: 'Победа', loss: 'Поражение', draw: 'Ничья', other: 'Партия' };
+  const LVL = ['Первые шаги', 'Новичок', 'Любитель', 'Крепкий', 'Сильный', 'Без поддавков'];
+  U.LVL = LVL; U.next = () => BOTS.find(b => !D.stars(b.id)[0]) || BOTS.at(-1);
+  U.oppOf = c => c.mode === 'coach' ? { face: c.coach || S().coach, name: COACHES[c.coach || S().coach].name } : { face: c.bot, name: U.bot(c.bot).name };
+
+  U.screens.home = () => {
+    U.quiet(); const due = D.due().length, cur = S().cur, o = cur && U.oppOf(cur), n = cur && Math.ceil(cur.moves.length / 2), got = BOTS.reduce((s, b) => s + D.stars(b.id).filter(Boolean).length, 0);
+    U.app.innerHTML = `<main class="home"><header class="scene">${D.yard()}${D.yard(true)}<span class="sr">${U.mute()}${round('settings', 'Настройки', 'gear')}</span></header><div class="wrap"><h1>Шахматный двор</h1>
+${cur ? `<button type="button" class="cont" data-act="cont"><span class="mug sm">${face(o.face)}</span><span><b>Продолжить партию</b><small>${esc(o.name)}, ${U.moves(n)}</small></span>${icon('next')}</button>` : ''}
+<div class="tiles"><button type="button" class="tile t-bots" id="t-bots" data-act="bots"><span class="faces">${['bublik', 'raya', 'nyura'].map(i => `<i class="mug">${face(i)}</i>`).join('')}</span><b>Играть с соседями</b><small>12 соперников, звёзд ${got} из 36</small></button>
+<button type="button" class="tile t-coach" id="t-coach" data-act="coachset"><span class="faces">${['zahar', 'baron'].map(i => `<i class="mug">${face(i, 'happy')}</i>`).join('')}</span><b>Играть с коучем</b><small>Подсказывает и останавливает на ошибке</small></button>
+<button type="button" class="tile t-rev" data-act="import"><span class="ti">${icon('paste')}</span><b>Разобрать свою партию</b><small>Вставь запись с chess.com или другого сайта</small></button>
+<button type="button" class="tile t-err" data-act="train"><span class="ti">${due ? `<em>${due}</em>` : icon('target')}</span><b>Работа над ошибками</b><small>${due ? `${plural(due, 'Позиция ждёт', 'Позиции ждут', 'Позиций ждут')} второй попытки` : S().errs.length ? 'Всё исправлено' : 'Появится после первого разбора'}</small></button></div>
+${S().games.length ? `<section><h2>Последние партии</h2><ul class="games">${S().games.slice(0, 10).map((g, i) => `<li><button type="button" data-act="open:${i}" id="game-${i}"><span class="mug sm">${g.bot ? face(g.bot) : g.coach ? face(g.coach) : `<span class="nof">${icon('paste')}</span>`}</span><span class="gn"><b class="r-${g.res}">${RES[g.res]}</b><small>${esc(g.name)}, ${U.moves(Math.ceil(g.moves.length / 2))}</small></span><span class="ga">${g.acc != null ? `<b>${g.acc}%</b><small>точность</small>` : '<small>Разобрать</small>'}</span>${icon('next')}</button></li>`).join('')}</ul></section>` : ''}
+</div></main><div id="sheet"></div>`;
+  };
+
+  /* ---------- Соперники ---------- */
+  let pickId = null, col = 'w';
+  const card = () => { const b = U.bot(pickId); return `<div class="hero"><span class="mug huge">${face(b.id)}</span><div><h2>${b.name}</h2><p class="lv">Уровень ${b.lvl} из 12 ${U.stars(b.id)}</p></div></div><p class="bub">${esc(b.say.hi[0])}</p><p class="ab">${b.about}</p>`; };
+  const colors = act => `<div class="cols" role="radiogroup" aria-label="Цвет">${[['w', 'Белые'], ['r', 'Случайно'], ['b', 'Чёрные']].map(([c, n]) => `<button type="button" role="radio" aria-checked="${col === c}" data-act="${act}:${c}" aria-label="${n}" title="${n}">${c === 'r' ? `<span class="half">${D.piece('k', 'w')}${D.piece('k', 'b')}</span>` : D.piece('k', c)}</button>`).join('')}</div>`;
+  U.screens.bots = () => {
+    pickId = pickId || U.next().id;
+    U.app.innerHTML = `<main class="pickbot"><header class="bar">${round('home', 'Во двор', 'back')}<div class="ttl"><b>Соседи</b></div>${round('settings', 'Настройки', 'gear')}</header><div class="cols2"><aside><div id="card">${card()}</div><div class="go">${colors('col')}${btn('playbot', 'Играть: ' + U.bot(pickId).short, 'main')}</div>${S().cur ? '<p class="muted sm">Незаконченная партия пропадёт.</p>' : ''}</aside>
+<div class="roster">${GROUPS.map((g, k) => `<section><h2>${g}</h2><div class="grid" role="radiogroup" aria-label="${g}">${BOTS.filter(b => b.group === k).map(b => `<button type="button" role="radio" aria-checked="${b.id === pickId}" class="bc" id="bot-${b.id}" data-act="pick:${b.id}"><span class="mug">${face(b.id)}</span><b>${b.short}</b><small>${b.tag}</small>${U.stars(b.id)}<em>${b.lvl}</em></button>`).join('')}</div></section>`).join('')}
+<p class="muted sm">Три звезды: победа, победа без подсказок и возвратов, исправленные ошибки в разборе победы.</p></div></div></main><div id="sheet"></div>`;
+  };
+  /* ---------- Партия с коучем ---------- */
+  U.screens.coachset = () => {
+    const l = S().live;
+    U.app.innerHTML = `<main class="pickbot one"><header class="bar">${round('home', 'Во двор', 'back')}<div class="ttl"><b>Партия с коучем</b></div>${round('settings', 'Настройки', 'gear')}</header><div class="wrap">
+<div class="two" role="radiogroup" aria-label="Коуч">${Object.values(COACHES).map(c => `<button type="button" role="radio" aria-checked="${S().coach === c.id}" class="pick p-${c.id}" id="coach-${c.id}" data-act="coach:${c.id}">${face(c.id, S().coach === c.id ? 'happy' : '')}<b>${c.name}</b><small>${c.tag}</small></button>`).join('')}</div>
+<h2>Как играет</h2><div class="lvls" role="radiogroup" aria-label="Сила">${LVL.map((n, i) => `<button type="button" role="radio" aria-checked="${l.lvl === i}" data-act="lvl:${i}">${n}</button>`).join('')}</div>
+<h2>Как помогает</h2>${U.tog('ltog:stop', l.stop, 'Останавливать на ошибке', 'Скажет, что не так, и предложит вернуть ход')}${U.tog('ltog:warn', l.warn, 'Предупреждать об угрозах', 'Покажет стрелкой, на что нацелился')}${U.tog('ltog:bar', l.bar, 'Шкала, у кого перевес')}
+<div class="go">${colors('ccol')}${btn('playcoach', 'Начать партию', 'main')}</div>${S().cur ? '<p class="muted sm">Незаконченная партия пропадёт.</p>' : ''}</div></main><div id="sheet"></div>`;
+  };
+  const again = (f, id) => { const y = globalThis.scrollY || 0; U.screens[f](); globalThis.scrollTo && scrollTo(0, y); const e = id && $(id); e && e.focus({ preventScroll: true }); };
+
+  /* ---------- Своя партия ---------- */
+  const SAMPLE = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1'; let imp = 'w';
+  const importSheet = () => { imp = 'w'; U.sheet(`<h2>Разобрать свою партию</h2><p class="muted">На chess.com открой партию, нажми «Поделиться», скопируй PGN и вставь сюда.</p><textarea id="pgn" rows="6" placeholder="1. e4 e5 2. Nf3 ..." aria-label="Запись партии"></textarea><p class="err" id="perr" hidden></p>${U.seg('side', [['w', 'Мои белые'], ['b', 'Мои чёрные']], 'w', 'За кого разбирать')}<div class="acts big">${btn('doimport', 'Разобрать', 'main')}${btn('sample', 'Вставить пример')}</div>`); };
+  function doImport() {
+    let g; try { g = D.fromPgn($('#pgn').value); } catch (e) { const p = $('#perr'); p.hidden = false; p.textContent = 'Не получилось прочитать запись. Нужен текст с ходами вида 1. e4 e5 2. Nf3 Nc6, целиком.'; return; }
+    const r = (g.head && g.head.Result) || '', me = imp, end = new Chess(g.fens.at(-1)), res = r === '1-0' ? (me === 'w' ? 'win' : 'loss') : r === '0-1' ? (me === 'b' ? 'win' : 'loss') : r === '1/2-1/2' ? 'draw' : end.isCheckmate() ? (end.turn() === me ? 'loss' : 'win') : 'other';
+    const op = g.head && g.head[me === 'w' ? 'Black' : 'White'], name = op && !/^\?*$/.test(op) ? op.slice(0, 40) : 'Своя партия';
+    const rec = { t: Date.now(), bot: null, name, color: me, moves: g.moves, start: g.fens[0] === U.START ? null : g.fens[0], res }; D.addGame(rec); U.go('review', { rec });
+  }
+  Object.assign(U.A, {
+    bots: () => U.go('bots'), coachset: () => U.go('coachset'), import: importSheet, doimport: doImport, sample: () => { $('#pgn').value = SAMPLE; U.A.side('w'); },
+    side: c => { imp = c; $$('.sheet .seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.act === 'side:' + c)); },
+    pick: id => { pickId = id; $$('.bc').forEach(b => b.setAttribute('aria-checked', b.id === 'bot-' + id)); $('#card').innerHTML = card(); $('[data-act=playbot] span').textContent = 'Играть: ' + U.bot(id).short; },
+    col: c => { col = c; again('bots', `[data-act="col:${c}"]`); }, ccol: c => { col = c; again('coachset', `[data-act="ccol:${c}"]`); },
+    coach: id => { S().coach = id; D.save(); again('coachset', '#coach-' + id); }, lvl: i => { S().live.lvl = +i; D.save(); again('coachset', `[data-act="lvl:${i}"]`); },
+    ltog: k => { S().live[k] = !S().live[k]; D.save(); again('coachset', `[data-act="ltog:${k}"]`); },
+    playbot: () => U.newGame({ mode: 'bot', bot: pickId }, col), playcoach: () => U.newGame({ mode: 'coach', coach: S().coach, lvl: S().live.lvl }, col), open: i => U.go('review', { rec: S().games[+i] })
+  });
+})(globalThis.D);
