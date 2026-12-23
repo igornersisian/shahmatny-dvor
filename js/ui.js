@@ -62,7 +62,7 @@
   };
   U.list = (sans, cur, cls) => {
     if (!sans.length) return '<p class="muted empty">Ходы появятся здесь</p>'; let h = '';
-    sans.forEach((s, i) => { if (i % 2 === 0) h += `<span class="no">${i / 2 + 1}.</span>`; const k = cls && cls[i]; h += `<button type="button" class="mv${i === cur - 1 ? ' on' : ''}" data-act="ply:${i + 1}">${D.sanRu(s)}${k && !['good', 'book', 'best'].includes(k) ? D.badge(k) : ''}</button>`; });
+    sans.forEach((s, i) => { if (i % 2 === 0) h += `<span class="no">${i / 2 + 1}.</span>`; const k = cls && cls[i]; h += `<button type="button" class="mv${i === cur - 1 ? ' on' : ''}" data-act="ply:${i + 1}">${D.sanRu(s)}${k && !['good', 'fine', 'book', 'best'].includes(k) ? D.badge(k) : ''}</button>`; });
     return h;
   };
   U.scrollList = () => { const l = $('#moves'), on = l && $('.mv.on', l); if (!on) return; if (l.scrollWidth > l.clientWidth + 2) l.scrollLeft = on.offsetLeft - l.clientWidth / 2; else l.scrollTop = on.offsetTop - l.clientHeight / 2; };
@@ -71,7 +71,7 @@
   U.fit = () => {
     const t = $('.table'); if (!t) return; const W = root.clientWidth || innerWidth, H = globalThis.innerHeight || root.clientHeight, eb = $('.hasbar') ? 32 : 0;
     const low = H < 520 && W > H * 1.3; root.classList.toggle('low', low); // телефон на боку: полоски игроков прячем, доска важнее
-    const strips = low ? 0 : $$('.strip').length * 52, thin = low ? 0 : t.classList.contains('slim') ? $$('.strip').length * 34 : strips, side = Math.min(W - 32 - 24 - eb - Math.max(290, Math.min(400, W * .3)), H - 60 - strips - 14), stack = Math.min(W - (W < 520 ? 0 : 32) - eb, H - 56 - thin - (t.dataset.need | 0 || 150) - 6);
+    const strips = low ? 0 : $$('.strip').length * 52, thin = low ? 0 : t.classList.contains('slim') ? $$('.strip').length * 34 : t.classList.contains('vs') ? 116 : strips, side = Math.min(W - 32 - 24 - eb - Math.max(290, Math.min(400, W * .3)), H - 60 - strips - 14), stack = Math.min(W - (W < 520 ? 0 : 32) - eb, H - 56 - thin - (t.dataset.need | 0 || 150) - 6);
     const wide = side >= (low ? 230 : 300) && side >= stack * .92, b = Math.max(256, Math.min(840, wide ? side : Math.max(stack, Math.min(W - eb, 300))));
     root.classList.toggle('wide', wide); const q = Math.floor(b / 8) * 8; root.style.setProperty('--b', q + 'px'); root.style.setProperty('--h', q + strips + 'px'); root.style.setProperty('--rest', Math.max(0, H - 58 - thin - q) + 'px'); // на телефоне кнопки стоят внизу экрана и не прыгают от длины реплики
   };
@@ -85,7 +85,7 @@
 
   /* ---------- Настройки ---------- */
   const THEMES = [['wood', 'Дерево'], ['green', 'Турнир'], ['walnut', 'Орех'], ['dusk', 'Вечер'], ['slate', 'Графит'], ['yard', 'Двор'], ['brick', 'Кирпич'], ['plum', 'Сирень']];
-  const PSETS = [['', 'Дворовые'], ['cburnett', 'Классика'], ['flat', 'Простые'], ['rhosgfx', 'Игрушка']];
+  const PSETS = [['cburnett', 'Классика'], ['wood', 'Дворовые'], ['flat', 'Простые'], ['gzhel', 'Гжель'], ['bylina', 'Былинные'], ['merida', 'Книжные'], ['celtic', 'Стальные']];
   const SNDS = [['soft', 'Мягкое дерево', 'Тихо и глухо'], ['board', 'Настоящая доска', 'Живая запись партии'], ['crisp', 'Лёгкий стук', 'Звонче и короче']];
   const sqs = (list, w) => list.map((p, i) => `<i style="background:var(--${(i + (i / w | 0)) % 2 ? 'dk' : 'lt'})">${p ? D.piece(p[1], p[0]) : ''}</i>`).join('');
   const seg = (act, list, cur, label) => `<div class="set"><b>${label}</b><div class="seg" role="radiogroup" aria-label="${label}">${list.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === cur}" data-act="${act}:${v}">${n}</button>`).join('')}</div></div>`;
@@ -93,7 +93,7 @@
   U.seg = seg;
   let host; /* тему, которую задала сама страница, не теряем */
   U.theme = () => { root.dataset.board = S().theme; if (host === undefined) host = root.dataset.theme || ''; const v = S().look === 'auto' ? host : S().look; if (v) root.dataset.theme = v; else delete root.dataset.theme; };
-  const mini = () => `<button type="button" class="lookgo" data-act="look2"><span class="mini">${sqs(['wn', 'bq', 'wp', 'bb', 'wk', 'br'], 3)}</span><span><b>Доска и фигуры</b><small>Цвета и вид, ${THEMES.length} досок и ${PSETS.length} набора</small></span>${icon('next')}</button>`;
+  const mini = () => `<button type="button" class="lookgo" data-act="look2"><span class="mini">${sqs(['wn', 'bq', 'wp', 'bb', 'wk', 'br'], 3)}</span><span><b>Доска и фигуры</b><small>Цвета и вид, ${THEMES.length} ${plural(THEMES.length, 'доска', 'доски', 'досок')} и ${PSETS.length} ${plural(PSETS.length, 'набор', 'набора', 'наборов')}</small></span>${icon('next')}</button>`;
   /* Вид доски и фигур: образец сверху меняется сразу, доска в партии тоже */
   const looks = () => { const e = $('.sheet'), y = e && e.classList.contains('lk') ? e.scrollTop : 0; U.sheet(`<h2>Доска и фигуры</h2><div class="look" aria-hidden="true">${sqs(['br', 'bn', 'bb', 'bq', 'bk', '', 'bn', 'br', 'bp', 'bp', '', 'wp', 'bp', 'bp', 'wb', 'bp', 'wp', 'wp', 'wp', 'bp', '', 'wp', 'wp', 'wp', 'wr', 'wn', '', 'wq', 'wk', 'bp', 'wn', 'wr'], 8)}</div>
 <div class="set"><b>Цвет доски</b><div class="themes" role="radiogroup" aria-label="Цвет доски">${THEMES.map(([v, n]) => `<button type="button" role="radio" aria-checked="${v === S().theme}" data-act="theme:${v}" data-board="${v}"><span class="sw">${'<i></i><i></i><i></i><i></i>'}</span>${n}</button>`).join('')}</div></div>

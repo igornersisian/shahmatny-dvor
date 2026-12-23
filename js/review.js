@@ -2,14 +2,19 @@
 (function (D) {
   'use strict';
   const { winp, explain, uci, mv, V } = D;
-  const CLASSES = [['best', 1.5], ['good', 5], ['inaccuracy', 10], ['mistake', 20], ['blunder', 101]];
+  const CLASSES = [['fine', 2], ['good', 5], ['inaccuracy', 10], ['mistake', 20], ['blunder', 101]];
   /* Когда партия уже решена, шансы почти не меняются. Чтобы отданный ферзь не звался лучшим ходом, смотрим ещё и на саму оценку. */
   const val = l => l.mate != null ? (l.mate > 0 ? 1 : -1) * (Math.abs(l.mate) <= 2 ? 1800 : 1200) : Math.max(-1200, Math.min(1200, l.cp));
   /* Ощутимая цена хода: у того, кто уже без коня, шансы от отданного ферзя почти не падают, а ошибка всё равно грубая */
   const felt = (loss, b, a) => { if (!b || !a) return loss; const x = val(b), y = -val(a), d = x - y; return x > -900 && y < 900 && d >= 300 ? Math.max(loss, d >= 500 ? 22 : 12) : loss; };
+  /* Цена хода для точности. В выигранной позиции шансы почти не меняются, поэтому берём и пешки: чем ближе к равенству, тем дороже каждая */
+  const price = (loss, b, a) => { if (!b || !a) return loss; const w = l => l.mate != null ? Math.sign(l.mate || -1) * 2000 : Math.max(-2000, Math.min(2000, l.cp)), x = w(b), y = -w(a), m = Math.min(Math.abs(x), Math.abs(y)); return Math.max(felt(loss, b, a), Math.max(0, x - y) / (11 + m / 35)); };
+  /* Партия уже решена, оценки за краем шкалы: отпустил мат, затянул его или заметно убавил перевес, значит ход не отличный */
+  const slack = (b, a) => b.mate > 0 ? !(a.mate < 0) || -a.mate > b.mate + 1 : b.cp > 600 && a.mate == null && b.cp + a.cp > 40 + b.cp * .06 || a.mate > 0 && b.mate < 0 && a.mate < -b.mate - 2;
+  /* «Лучший» только первый ход движка или мат той же длины. Близкий к нему «Отличный»: теряет меньше двух процентов шансов и меньше полпешки */
   const cls = (loss, same, b, a, end) => {
-    if (same) return 'best'; if (!end) loss = felt(loss, b, a); const k = CLASSES.find(x => loss < x[1])[0]; if (!b || !a || end || !['best', 'good'].includes(k)) return k;
-    const drop = val(b) + val(a); return drop >= 350 ? 'inaccuracy' : drop >= 120 ? 'good' : k;
+    if (same || (b && a && !end && b.mate > 0 && a.mate < 0 && -a.mate <= b.mate - 1)) return 'best'; if (!end) loss = felt(loss, b, a); const k = CLASSES.find(x => loss < x[1])[0]; if (!b || !a || end || !['fine', 'good'].includes(k)) return k;
+    const drop = val(b) + val(a); return drop >= 300 ? 'inaccuracy' : drop >= 50 || slack(b, a) ? 'good' : k;
   };
   const accOf = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
@@ -23,7 +28,7 @@
       const b = an[i], a = an[i + 1], end = terminal(game.fens[i + 1]);
       const wb = winp(b.lines[0]), wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]);
       const u = game.moves[i], same = b.lines[0] && b.lines[0].pv[0] === u, loss = same || book[i] ? 0 : Math.max(0, wb - wa);
-      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : book[i] ? 'book' : cls(loss, same, b.lines[0], a && a.lines[0], end), same, book: !!book[i], felt: same || book[i] ? 0 : end ? loss : felt(loss, b.lines[0], a && a.lines[0]) });
+      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : book[i] ? 'book' : cls(loss, same, b.lines[0], a && a.lines[0], end), same, book: !!book[i], cost: same || book[i] ? 0 : end ? loss : price(loss, b.lines[0], a && a.lines[0]), felt: same || book[i] ? 0 : end ? loss : felt(loss, b.lines[0], a && a.lines[0]) });
     }
     return out;
   }
@@ -31,7 +36,7 @@
   function curve(game, an) {
     return game.fens.map((f, i) => { const t = terminal(f), w = f.split(' ')[1] === 'w'; if (t === 'mate') return w ? 0 : 100; if (t === 'draw') return 50; const p = winp(an[i].lines[0]); return w ? p : 100 - p; });
   }
-  const accuracy = (g, color) => { const x = g.filter(m => m.color === color); return x.length ? Math.round(x.reduce((s, m) => s + accOf(m.loss), 0) / x.length) : null; };
+  const accuracy = (g, color) => { const x = g.filter(m => m.color === color && !m.book); return x.length ? Math.round(x.reduce((s, m) => s + accOf(m.cost), 0) / x.length) : g.some(m => m.color === color) ? 100 : null; };
 
   /* Похвала: ход совпал с лучшим, остальные заметно хуже, и это не простой обратный размен. */
   function praise(game, an, m) {
@@ -56,13 +61,15 @@
     for (const m of cand.slice(0, 7)) {
       if (out.length === max) break;
       const fen = game.fens[m.i], next = game.fens[m.i + 1], end = terminal(next);
-      const b = await engine.analyse(fen, { nodes: 400000, multipv: 3, prio });
-      const a = end ? null : await engine.analyse(next, { nodes: 300000, multipv: 1, prio });
+      const b = await engine.analyse(fen, { nodes: 600000, multipv: 3, prio });
+      const a = end ? null : await engine.analyse(next, { nodes: 450000, multipv: 1, prio });
       if (b.dropped || (a && a.dropped)) return null;
       const wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]), loss = end ? winp(b.lines[0]) - wa : felt(winp(b.lines[0]) - wa, b.lines[0], a.lines[0]);
       if (tick) tick();
-      if (b.lines[0].pv[0] === m.u) { fixed[m.i] = 0; continue; }
-      if (loss < 7 && !(b.lines[0].mate > 0 && b.lines[0].mate <= 2)) { fixed[m.i] = Math.max(0, loss); continue; }
+      const same = b.lines[0].pv[0] === m.u, redo = () => { fixed[m.i] = { b, a }; };
+      Object.assign(m, { loss: same ? 0 : Math.max(0, winp(b.lines[0]) - wa), felt: same ? 0 : Math.max(0, loss), cost: same ? 0 : end ? Math.max(0, loss) : price(Math.max(0, winp(b.lines[0]) - wa), b.lines[0], a.lines[0]) }); // точность считаем уже по глубокой проверке
+      if (same) { redo(); continue; }
+      if (loss < 7 && !(b.lines[0].mate > 0 && b.lines[0].mate <= 2)) { redo(); continue; }
       const x = explain(fen, m.u, b, a);
       out.push({ i: m.i, fen, u: m.u, loss, b, a, x });
     }
@@ -93,5 +100,5 @@
     const head = c.getHeaders ? c.getHeaders() : {};
     return { ...fromMoves(h.map(uci), head.FEN || null), head };
   }
-  Object.assign(D, { val, felt, grade, curve, accuracy, moments, bestPraise, tryMove, fromMoves, fromPgn, terminal, cls });
+  Object.assign(D, { val, felt, price, grade, curve, accuracy, moments, bestPraise, tryMove, fromMoves, fromPgn, terminal, cls });
 })(globalThis.D);

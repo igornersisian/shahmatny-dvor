@@ -4,7 +4,7 @@
   const { U, icon, star, face, COACHES, plural, say, desc, mv, cap } = D, { $, esc, btn, tool, line } = U, S = () => D.S();
   let R = null, X = null; // R: разбор, X: текущая попытка найти ход получше
   U.rev = () => R; U.tryState = () => X;
-  const ORDER = ['brill', 'great', 'best', 'good', 'book', 'inaccuracy', 'miss', 'mistake', 'blunder'], HARD = new Set(['mistake', 'blunder', 'miss']);
+  const ORDER = ['brill', 'great', 'best', 'fine', 'good', 'book', 'inaccuracy', 'miss', 'mistake', 'blunder'], HARD = new Set(['mistake', 'blunder', 'miss']);
   const stale = t => t !== U.token, right = h => { $('#right').innerHTML = h; U.scrollList(); };
 
   U.screens.review = ({ rec, an }) => {
@@ -16,17 +16,16 @@
   async function prepare() {
     const t = U.token, n = R.fens.length; right(U.say(S().coach === 'zahar' ? 'Расставляю партию заново. Сейчас посмотрим.' : 'Смотрю запись. Не шумите.', 'think') + '<div class="prog" role="progressbar" aria-label="Разбор партии"><i id="pb"></i></div>');
     try {
-      const e = await U.engine(); let done = 0; const an = new Array(n), again = f => e.analyse(f, { nodes: 60000, multipv: 2, prio: 1 }), bar = p => { const b = $('#pb'); if (b) b.style.width = p + '%'; };
+      const e = await U.engine(); let done = 0; const an = new Array(n), again = f => e.analyse(f, { nodes: D.NODES, multipv: 2, prio: 1 }), bar = p => { const b = $('#pb'); if (b) b.style.width = p + '%'; };
       R.fens.forEach((f, i) => { if (!R.an[i]) R.an[i] = D.terminal(f) ? Promise.resolve(null) : again(f); });
       await Promise.all(R.an.slice(0, n).map((p, i) => Promise.resolve(p).then(async a => { for (let k = 0; k < 3 && !stale(t) && a && (a.dropped || !a.lines.length); k++) a = await again(R.fens[i]); an[i] = a; bar(++done / n * 70); })));
       if (stale(t)) return; R.a = an; const g = { fens: R.fens, moves: R.moves, sans: R.sans }, op = D.openingOf(R.fens); op.ply = op.last + 1;
-      R.op = op; R.g = D.grade(g, an, op.known); R.curve = D.curve(g, an); R.acc = D.accuracy(R.g, R.color); R.accO = D.accuracy(R.g, D.other(R.color));
-      let k = 0; const ms = await D.moments(g, an, R.g, R.color, e, 2, 5, () => bar(70 + Math.min(26, ++k * 4))); if (stale(t) || !ms) return;
+      R.op = op; R.g = D.grade(g, an, op.known); R.curve = D.curve(g, an);
+      let k = 0; const ms = await D.moments(g, an, R.g, R.color, e, 2, 5, () => bar(70 + Math.min(26, ++k * 4))); if (stale(t) || !ms) return; R.acc = D.accuracy(R.g, R.color); R.accO = D.accuracy(R.g, D.other(R.color));
       R.deep = {}; ms.forEach(m => { R.deep[m.i] = m; m.done = null; }); R.ms = ms;
       R.j = []; for (let i = 0; i < R.moves.length; i++) {
-        const d = R.deep[i], prev = R.g[i - 1], o = { book: op.known[i], prevLoss: prev ? prev.felt : 0, prevTo: i ? R.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(R.sans[i - 1]) };
-        const j = D.judge(R.fens[i], R.moves[i], d ? d.b : an[i], d ? d.a : an[i + 1], d ? { ...o, book: false } : o);
-        if (!d && ms.fixed[i] !== undefined && HARD.has(j.cls)) { j.cls = D.cls(ms.fixed[i], ms.fixed[i] < .01); if (!D.BAD.has(j.cls)) j.x = null; }
+        const d = R.deep[i], f = ms.fixed[i], prev = R.g[i - 1], o = { book: op.known[i], prevLoss: prev ? prev.felt : 0, prevTo: i ? R.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(R.sans[i - 1]) };
+        const j = D.judge(R.fens[i], R.moves[i], (d || f || {}).b || an[i], d ? d.a : f ? f.a : an[i + 1], d ? { ...o, book: false } : o); // проверенное глубже важнее
         if (d) j.x = d.x; R.j.push(j); if (i % 12 === 11) await U.wait(0); if (stale(t)) return;
       }
       R.keys = []; R.j.forEach((j, i) => { const mine = R.g[i].color === R.color; if (R.deep[i] || (mine && (j.cls === 'brill' || j.cls === 'great' || j.free)) || (!mine && (j.cls === 'blunder' || j.cls === 'miss')) || (op.ply > 1 && i === op.ply - 1)) R.keys.push(i); });
@@ -112,7 +111,7 @@
   U.revSwap = () => { if (X) { if (X.st === 'told') solved(X.lead); else if (X.st === 'ask') ask(X.m, X.from); } else if (R && R.j) R.st === 'sum' ? summary() : show(R.ply); };
   Object.assign(U.A, {
     open: i => U.go('review', { rec: S().games[+i] }), train: () => U.go('train'), walk: () => { R.ply = 0; const k = R.keys[0]; show(k == null ? 1 : k + 1); },
-    key: () => { const k = nextKey(); if (k == null || R.ply === R.moves.length) finale(); else { show(k + 1); D.play('move'); } }, playhere: () => { if (!R || !R.j || R.ply >= R.moves.length && D.terminal(R.fens[R.ply])) return; const r = R.rec, had = S().cur; const go = () => U.playAt(r.bot ? { mode: 'bot', bot: r.bot } : { mode: 'coach', coach: r.coach || S().coach, lvl: S().live.lvl }, R.color, r.start || null, R.moves.slice(0, R.ply)); if (had && had.moves.length > 1) { R.go = go; U.sheet(`<h2>Начать отсюда?</h2><p>Незаконченная партия пропадёт.</p><div class="acts big">${btn('playhere2', 'Играть отсюда', 'main')}${btn('close', 'Отмена')}</div>`); } else go(); }, playhere2: () => { const g = R && R.go; U.close(); if (g) g(); }, retry: () => { const m = R.deep[R.ply - 1]; if (m) ask(m, 'review'); }, line: k => playLine(k === 'good'),
+    key: () => { const k = nextKey(); if (k == null || R.ply === R.moves.length) finale(); else { show(k + 1); D.play('move'); } }, playhere: () => { if (!R || !R.j || R.ply >= R.moves.length && D.terminal(R.fens[R.ply])) return; const r = R.rec, had = S().cur; const go = () => U.playAt(r.bot ? { mode: 'bot', bot: r.bot, tc: r.tc, ck: (r.ck || []).slice(0, R.ply) } : { mode: 'coach', coach: r.coach || S().coach, lvl: S().live.lvl }, R.color, r.start || null, R.moves.slice(0, R.ply)); if (had && had.moves.length > 1) { R.go = go; U.sheet(`<h2>Начать отсюда?</h2><p>Незаконченная партия пропадёт.</p><div class="acts big">${btn('playhere2', 'Играть отсюда', 'main')}${btn('close', 'Отмена')}</div>`); } else go(); }, playhere2: () => { const g = R && R.go; U.close(); if (g) g(); }, retry: () => { const m = R.deep[R.ply - 1]; if (m) ask(m, 'review'); }, line: k => playLine(k === 'good'),
     graph: (e, b) => { if (!R || !R.j) return; const r = b.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * R.moves.length)); },
     tip: () => { if (!X || X.st !== 'ask') return; panel([D.tip(S().coach, X.m.x)], ''); U.board.marks({ [X.m.x.best.from]: 'hint' }, []); },
     reveal: () => { if (!X) return; U.token++; X.m.done = X.m.done || 'seen'; if (X.from === 'train') skip++; solved([]); }, stopx: () => show(R.ply), nextx: () => { U.token++; if (X.from === 'train') return trainNext(); X = null; U.A.key(); }

@@ -4,6 +4,9 @@
   'use strict';
   const F = 'abcdefgh';
   const NAMES = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' };
+  /* Правая кнопка сбросила фигуру: меню браузера не нужно, даже если мышь ушла с доски */
+  let quiet = false;
+  if (typeof addEventListener === 'function') { addEventListener('contextmenu', e => { if (quiet) e.preventDefault(); }, true); addEventListener('pointerdown', () => { quiet = false; }, true); }
   class Board {
     constructor(root, o = {}) {
       this.o = o; this.flipped = !!o.flipped; this.fen = null; this.can = null; this.preOk = false; this.pre = null; this.sel = null; this.pcs = []; this.hl = {}; this.arrows = []; this.mine_ = []; this.badges = {}; this.cur = 'e4'; this.kb = false;
@@ -14,7 +17,7 @@
       this.grid();
       root.addEventListener('pointerdown', e => this.down(e)); root.addEventListener('pointermove', e => this.move(e));
       root.addEventListener('pointerup', e => this.up(e)); root.addEventListener('pointercancel', () => this.cancel()); root.addEventListener('lostpointercapture', () => this.cancel());
-      root.addEventListener('mousedown', e => e.preventDefault()); // мышь не забирает фокус: стрелки клавиатуры остаются листать ходы
+      root.addEventListener('mousedown', e => { e.preventDefault(); if (e.button === 2) this.drop(); }); // мышь не забирает фокус: стрелки клавиатуры остаются листать ходы
       root.addEventListener('keydown', e => this.key(e)); root.addEventListener('contextmenu', e => e.preventDefault());
       root.addEventListener('blur', () => { if (this.kb) { this.kb = false; this.paint(); } });
     }
@@ -89,7 +92,8 @@
     hit(e, up) { const b = this.box, q = b.width / 8, x = Math.floor((e.clientX - b.left) / q), y = Math.floor((e.clientY - b.top) / q - (up || 0)); return x < 0 || y < 0 || x > 7 || y > 7 ? null : this.at(x, y); }
     down(e) {
       this.box = this.el.getBoundingClientRect(); const s = this.hit(e);
-      if (e.button === 2) { this.rb = s; return; }
+      if (e.button === 2 && this.drag) return this.drop();
+      if (e.button === 2) { this.rb = s; this.off = null; if (this.sel || this.pre) { this.off = s; this.sel = this.pre = null; this.paint(); } return; } // выбранную фигуру и заготовленный ход правая кнопка снимает
       if (e.button > 0 || !this.promo.hidden || !s || this.drag) return; this.kb = false;
       if (this.mine_.length) { this.mine_ = []; this.draw(); }
       if (this.o.onTouch && this.o.onTouch()) return; // листали старые ходы: возвращаемся к игре
@@ -106,7 +110,10 @@
       const x = (e.clientX - b.left) / q - .5, y = (e.clientY - b.top) / q - .5 - up;
       d.p.el.style.transform = `translate(${(x * 100).toFixed(2)}%,${(y * 100).toFixed(2)}%) scale(${k})`;
     }
+    /* Пока зажата левая, нажатие правой приходит не отдельным событием, а движением с новым набором кнопок */
+    drop() { if (!this.drag) return; quiet = true; this.rb = null; this.cancel(); }
     move(e) {
+      if (this.drag && e.pointerType !== 'touch' && e.buttons & 2) return this.drop();
       const d = this.drag; if (!d || (d.id !== undefined && e.pointerId !== undefined && e.pointerId !== d.id)) return;
       if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < (d.touch ? 7 : 3)) return;
       if (!d.on) { d.on = true; d.p.el.classList.add('drag'); this.el.classList.add('dragging'); }
@@ -114,7 +121,7 @@
     }
     release() { const d = this.drag; this.drag = null; this.over = null; this.el.classList.remove('dragging'); return d; }
     up(e) {
-      if (e.button === 2) { const s = this.hit(e); if (this.rb && s) { const u = this.rb + s, k = this.mine_.findIndex(a => a[0] === u); if (k > -1) this.mine_.splice(k, 1); else this.mine_.push([u, 'own']); this.draw(); } this.rb = null; return; }
+      if (e.button === 2) { const s = this.hit(e); if (this.rb && s && !(s === this.rb && s === this.off)) { const u = this.rb + s, k = this.mine_.findIndex(a => a[0] === u); if (k > -1) this.mine_.splice(k, 1); else this.mine_.push([u, 'own']); this.draw(); } this.rb = this.off = null; return; }
       const d = this.release(); if (!d) return;
       if (d.on) {
         const s = this.hit(e, d.touch ? .4 : 0); this.landed = d.p; const ok = s && s !== d.s && this.go(d.s, s, true); this.landed = null;
@@ -138,7 +145,7 @@
       this.asked = { p, b }; this.sel = null; this.paint();
       this.promo.innerHTML = `<div class="prow${up ? ' up' : ''}" style="left:${x * 12.5}%">${[['q', 'Ферзь'], ['n', 'Конь'], ['r', 'Ладья'], ['b', 'Слон']].map(([t, n]) => `<button type="button" data-t="${t}" aria-label="${n}" title="${n}">${D.piece(t, c)}</button>`).join('')}</div>`;
       this.promo.hidden = false;
-      this.promo.onpointerdown = e => { e.stopPropagation(); armed = true; if (!e.target.closest('button')) { e.preventDefault(); this.closePromo(true); } };
+      this.promo.onpointerdown = e => { e.stopPropagation(); armed = true; if (e.button === 2 || !e.target.closest('button')) { e.preventDefault(); this.closePromo(true); } };
       this.promo.onclick = e => { const t = e.target.closest('button'); if (!t || (!armed && e.detail)) return; this.closePromo(); this.o.onMove(a + b + t.dataset.t); };
       this.promo.querySelector('button').focus({ preventScroll: true });
     }
@@ -151,7 +158,7 @@
       if (!this.promo.hidden) { if (e.key === 'Escape') { this.closePromo(true); this.el.focus({ preventScroll: true }); } return; }
       if (d) { e.preventDefault(); e.stopPropagation(); this.kb = true; const [x, y] = this.xy(this.cur); this.cur = this.at(Math.max(0, Math.min(7, x + d[0])), Math.max(0, Math.min(7, y + d[1]))); const p = this.c.get(this.cur); this.live.textContent = this.cur + (p ? ', ' + NAMES[p.type] + (p.color === 'w' ? ' белых' : ' чёрных') : ''); this.paint(); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.kb = true; if (this.owned(this.cur)) { this.sel = this.sel === this.cur ? null : this.cur; this.paint(); } else if (this.sel) this.go(this.sel, this.cur); }
-      else if (e.key === 'Escape') { this.sel = null; this.paint(); }
+      else if (e.key === 'Escape') { this.cancel(); this.sel = null; this.paint(); }
     }
     say(t) { this.live.textContent = t; }
   }

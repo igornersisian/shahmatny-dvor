@@ -123,3 +123,36 @@
   for (const [id] of ['wood', 'green', 'walnut', 'dusk', 'slate', 'yard', 'brick', 'plum'].map(x => [x])) { root.dataset.board = id; const lt = css(root).getPropertyValue('--lt'), dk = css(root).getPropertyValue('--dk'); for (const set of ['', 'cburnett', 'flat', 'rhosgfx']) { const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(12,1fr)'; g.innerHTML = [...'kqrbnp'].flatMap((t, i) => ['w', 'b'].flatMap((c, j) => [`<i style="display:block;aspect-ratio:1;background:${(i + j) % 2 ? dk : lt}">${D.piece(t, c, set)}</i>`])).join('') + [...'kqrbnp'].flatMap((t, i) => ['b', 'w'].map((c, j) => `<i style="display:block;aspect-ratio:1;background:${(i + j) % 2 ? lt : dk}">${D.piece(t, c, set)}</i>`)).join(''); box.append(g); } }
   root.dataset.board = was;
 })(globalThis.D);
+/* ?rmb#proba: правая кнопка сбрасывает фигуру из руки. Порядок событий как у настоящей мыши: пока зажата одна кнопка, вторая приходит движением */
+(function (D) {
+  const q = new URLSearchParams(location.search); if (!q.has('rmb')) return;
+  const note = document.createElement('pre'); note.id = 'probe'; note.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;margin:0;padding:6px 8px;max-width:96vw;white-space:pre-wrap;font:12px/1.35 monospace;background:#fff;color:#111;border-radius:6px'; document.body.append(note);
+  const START = D.U.START;
+  function run() {
+    const host = document.querySelector('.board'), el = document.createElement('div'); host.style.display = 'none'; host.parentNode.append(el); const bad = []; let moves = [], n = 0;
+    const b = new D.Board(el, { onMove: u => moves.push(u), dots: () => true });
+    const at = s => { const r = el.getBoundingClientRect(), k = r.width / 8, [x, y] = b.xy(s); return { clientX: r.left + (x + .5) * k, clientY: r.top + (y + .5) * k }; };
+    const pe = (t, s, button, buttons, C = window.PointerEvent, out) => { const e = new C(t, { bubbles: true, cancelable: true, button, buttons, pointerId: 5, pointerType: 'mouse', ...(out || at(s)) }); (out ? document.body : el).dispatchEvent(e); return e; };
+    const menu = out => (out ? document.body : el).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })) === false; // true: меню браузера не откроется
+    const ok = (name, v) => { n++; if (!v) bad.push(name); };
+    const home = s => { const p = b.pcs.find(x => x.s === s), [x, y] = b.xy(s); return p && p.el.style.transform.replace(' ', '') === `translate(${x * 100}%,${y * 100}%)` && !p.el.classList.contains('drag'); };
+    const clean = (name, s) => { ok(name + ': фигура дома', home(s)); ok(name + ': выбор снят', !b.sel && !b.drag && !b.over); ok(name + ': хода нет', !moves.length && !b.pre); ok(name + ': стрелок нет', !b.mine_.length); ok(name + ': доска не в захвате', !el.classList.contains('dragging')); };
+    for (const pre of [false, true]) for (const fl of [false, true]) for (const last of ['левую', 'правую']) for (const mouse of [false, true]) {
+      const me = fl ? 'b' : 'w', a = fl ? 'e7' : 'e2', t = fl ? 'e5' : 'e4', name = `${pre ? 'заранее' : 'свой ход'}, ${fl ? 'чёрные' : 'белые'}, ${mouse ? 'mousedown' : 'движение'}, последней отпускает ${last}`;
+      b.flip(fl); b.pre = null; b.set(START.replace(' w ', pre === fl ? ' w ' : ' b '), { still: true }); b.allow(pre ? null : me, me); moves = [];
+      pe('pointerdown', a, 0, 1); pe('pointermove', t, -1, 1); ok(name + ': взял', b.drag && b.drag.on);
+      if (mouse) pe('mousedown', t, 2, 3, MouseEvent); else pe('pointermove', t, 2, 3); clean(name + ', нажал', a); ok(name + ': меню', menu());
+      pe('pointermove', 'd4', -1, 3); clean(name + ', повёл дальше', a);
+      if (last === 'левую') { pe('pointermove', 'd4', 2, 1); pe('pointermove', 'c4', -1, 1); pe('pointerup', 'c4', 0, 0); } else { pe('pointermove', 'd4', 0, 2); pe('pointermove', 'c4', -1, 2); pe('pointerup', 'c4', 2, 0); }
+      clean(name + ', отпустил', a); ok(name + ': меню мимо доски', menu(true));
+      pe('pointerdown', a, 0, 1); pe('pointermove', t, -1, 1); pe('pointerup', t, 0, 0); ok(name + ': потом ходит как обычно', pre ? b.pre === a + t : moves[0] === a + t); ok(name + ': меню мимо доски снова обычное', !menu(true));
+    }
+    b.flip(false); b.pre = null; b.set(START, { still: true }); b.allow('w'); moves = [];
+    pe('pointerdown', 'g1', 2, 2); pe('pointermove', 'f3', -1, 2); pe('pointerup', 'f3', 2, 0); ok('стрелка правой кнопкой', b.mine_.length === 1 && b.mine_[0][0] === 'g1f3'); pe('pointerdown', 'e4', 2, 2); pe('pointerup', 'e4', 2, 0); ok('кружок правой кнопкой', b.mine_.length === 2);
+    pe('pointerdown', 'g1', 2, 2); pe('pointerup', 'f3', 2, 0); ok('та же стрелка стирается', b.mine_.length === 1); pe('pointerdown', 'a5', 0, 1); pe('pointerup', 'a5', 0, 0); ok('левая стирает всё', !b.mine_.length);
+    pe('pointerdown', 'e2', 0, 1); pe('pointerup', 'e2', 0, 0); ok('выбрал щелчком', b.sel === 'e2'); pe('pointerdown', 'e4', 2, 2); pe('pointerup', 'e4', 2, 0); ok('правая снимает выбор без кружка', !b.sel && !b.mine_.length);
+    b.set(START.replace(' w ', ' b '), { still: true }); b.allow(null, 'w'); b.pre = 'e2e4'; b.paint(); pe('pointerdown', 'a5', 2, 2); pe('pointerup', 'a5', 2, 0); ok('правая снимает ход заранее', !b.pre && !b.mine_.length); ok('ходов не было', !moves.length);
+    el.remove(); host.style.display = ''; note.textContent = `Правая кнопка: проверок ${n}, ошибок ${bad.length}${bad.length ? '\n' + bad.slice(0, 12).join('\n') : ''}`;
+  }
+  const t = setInterval(() => { if (!D.U.board) return; clearInterval(t); try { run(); } catch (e) { note.textContent = 'Проверка сломалась: ' + e.stack; } }, 500);
+})(globalThis.D);

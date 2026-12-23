@@ -1,18 +1,10 @@
 /* Вся графика нарисована здесь: фигуры, коучи, жители двора, значки. */
 (function (D) {
   'use strict';
-  /* ---------- Фигуры, поле 100x100 ---------- */
-  const base = 'M24 90c0-7 5-10 9-11h34c4 1 9 4 9 11z';
-  const PIECE = {
-    p: `<path d="${base}"/><path d="M37 80c4-10 6-17 6-26h14c0 9 2 16 6 26z"/><path d="M36 55c0-3 2-5 5-5h18c3 0 5 2 5 5s-2 5-5 5H41c-3 0-5-2-5-5z"/><circle cx="50" cy="37" r="15"/>`,
-    r: `<path d="${base}"/><path d="M33 80l4-39h26l4 39z"/><path d="M29 20h10v8h7v-8h8v8h7v-8h10v17c0 4-3 7-7 7H36c-4 0-7-3-7-7z"/><path class="ln" d="M38 55h24"/>`,
-    n: `<path d="${base}"/><path d="M33 80c0-13 11-18 13-29-6 1-9 6-15 7-6 1-11-3-11-8 0-6 7-11 11-20l3-9c1-4 3-8 5-10l6 8c20 0 33 16 33 40 0 8-2 15-4 21z"/><path class="ln" d="M57 27c8 5 12 14 12 26"/><circle class="dot" cx="42" cy="33" r="3.4"/>`,
-    b: `<path d="${base}"/><path d="M38 80c3-6 5-10 5-15h14c0 5 2 9 5 15z"/><path d="M34 65c0-3 2-5 5-5h22c3 0 5 2 5 5s-2 5-5 5H39c-3 0-5-2-5-5z"/><path d="M50 20c11 9 18 18 18 28 0 7-4 12-9 12H41c-5 0-9-5-9-12 0-10 7-19 18-28z"/><circle cx="50" cy="16" r="6"/><path class="ln" d="M57 33L47 45"/>`,
-    q: `<path d="${base}"/><path d="M33 80c1-8-1-13-5-24l-9-27 16 14 4-23 11 19 11-19 4 23 16-14-9 27c-4 11-6 16-5 24z"/><circle cx="18" cy="26" r="5.5"/><circle cx="39" cy="17" r="5.5"/><circle cx="61" cy="17" r="5.5"/><circle cx="82" cy="26" r="5.5"/><path class="ln" d="M32 66h36"/>`,
-    k: `<path d="${base}"/><path d="M33 80c1-7-1-11-6-19-6-9-7-22 5-25 8-2 14 3 18 9 4-6 10-11 18-9 12 3 11 16 5 25-5 8-7 12-6 19z"/><path d="M46 11h8v8h8v8h-8v13h-8V27h-8v-8h8z"/><path class="ln" d="M34 66h32"/>`
-  };
+  /* ---------- Фигуры: рисунки в pieces.js ---------- */
+  if (globalThis.document && D.DEFS) document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${D.DEFS}</defs></svg>`);
   /* set: набор фигур; без него берётся выбранный в настройках */
-  const piece = (t, c, set = D.S ? D.S().pset : '') => { const s = D.SETS && D.SETS[set]; return s ? `<svg class="pc ${set === 'flat' ? 'pf-' + c : 'px'}" viewBox="${s[c + t][0]}" aria-hidden="true">${s[c + t][1]}</svg>` : `<svg class="pc pc-${c}" viewBox="4 6 92 90" aria-hidden="true">${PIECE[t]}</svg>`; };
+  const piece = (t, c, set = D.S ? D.S().pset : '') => { const s = D.SETS[set] || D.SETS.cburnett; return `<svg class="pc" viewBox="${s[c + t][0]}" aria-hidden="true">${s[c + t][1]}</svg>`; };
 
   /* ---------- Лица ---------- */
   const svg = (body, bg, cls = '') => `<svg class="face ${cls}" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${bg}"/>${body}</svg>`;
@@ -58,12 +50,12 @@ ${house(-280, 74, 150, 3, '#E9C4A0', [1, 5, 9])}<rect x="-88" y="104" width="8" 
     board: '<path d="M4 4h16v16H4zM12 4v16M4 12h16"/><path d="M4 4h8v8H4zM12 12h8v8h-8z" fill="currentColor"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', first: '<path d="M18 5l-7 7 7 7M6 5v14"/>', last: '<path d="M6 5l7 7-7 7M18 5v14"/>',
     bulb: '<path d="M9 17c0-3-3-4-3-8a6 6 0 0112 0c0 4-3 5-3 8zM10 21h4"/>', undo: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9"/>', flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>',
     flip: '<path d="M7 4v14M4 7l3-3 3 3M17 20V6M14 17l3 3 3-3"/>', more: '<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
-    check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', play: '<path d="M8 5l11 7-11 7z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>', plus: '<path d="M12 5v14M5 12h14"/>', retry: '<path d="M4 12a8 8 0 108-8c-3 0-5.500 1.500-7 4M4 3v5h5"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle cx="12" cy="12" r="3"/>', sound: '<path d="M4 10v4h4l5 4V6L8 10zM17 9c2 2 2 4 0 6"/>', mute: '<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/>', paste: '<path d="M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8M8 16h5"/>'
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M10 2.500h4"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', play: '<path d="M8 5l11 7-11 7z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>', plus: '<path d="M12 5v14M5 12h14"/>', retry: '<path d="M4 12a8 8 0 108-8c-3 0-5.500 1.500-7 4M4 3v5h5"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle cx="12" cy="12" r="3"/>', sound: '<path d="M4 10v4h4l5 4V6L8 10zM17 9c2 2 2 4 0 6"/>', mute: '<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/>', paste: '<path d="M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8M8 16h5"/>'
   };
   const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
   const star = on => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.9-4.800 4.700 1.200 6.700L12 17.700l-5.900 3.200 1.200-6.700L2.500 9.500l6.600-.9z"/></svg>`;
   /* ---------- Значки оценок ---------- */
-  const BG = { brill: ['#1c7f8c', 't', '!!'], great: ['#2f6fb5', 't', '!'], best: ['#0b7a55', 'p', '<path d="M6.500 12.500l3.700 3.700 7.300-8"/>'], good: ['#6b9150', 'p', '<path d="M7 12.300l3.400 3.300 6.600-7"/>'], book: ['#9a6b43', 'p', '<path d="M12 7.500c-2-1.400-4-1.500-6-1.200v10c2-.3 4-.1 6 1.200 2-1.300 4-1.500 6-1.200v-10c-2-.3-4-.2-6 1.200zM12 7.500v10"/>'], inaccuracy: ['#d9a400', 't', '?!'], miss: ['#d0542f', 'p', '<path d="M8 8l8 8M16 8l-8 8"/>'], mistake: ['#dd7415', 't', '?'], blunder: ['#c4262e', 't', '??'] };
+  const BG = { brill: ['#1c7f8c', 't', '!!'], great: ['#2f6fb5', 't', '!'], best: ['#0b7a55', 'p', '<path d="M6.500 12.500l3.700 3.700 7.300-8"/>'], fine: ['#3f9a4d', 'p', '<path d="M12 7v10M7 12h10"/>'], good: ['#8a9a45', 'p', '<path d="M7 12.300l3.400 3.300 6.600-7"/>'], book: ['#9a6b43', 'p', '<path d="M12 7.500c-2-1.400-4-1.500-6-1.200v10c2-.3 4-.1 6 1.200 2-1.300 4-1.500 6-1.200v-10c-2-.3-4-.2-6 1.200zM12 7.500v10"/>'], inaccuracy: ['#d9a400', 't', '?!'], miss: ['#d0542f', 'p', '<path d="M8 8l8 8M16 8l-8 8"/>'], mistake: ['#dd7415', 't', '?'], blunder: ['#c4262e', 't', '??'] };
   const badge = k => { const b = BG[k]; if (!b) return ''; return `<svg class="bdg" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="8" fill="${b[0]}" stroke="#fff" stroke-width="1.600"/>${b[1] === 't' ? `<text x="12" y="17" text-anchor="middle" font-size="${b[2].length > 1 ? 13 : 15}" font-weight="700" font-family="Golos,GolosL,sans-serif" fill="#fff">${b[2]}</text>` : `<g fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${b[2]}</g>`}</svg>`; };
   Object.assign(D, { piece, face, yard, icon, star, badge });
 })(globalThis.D);
