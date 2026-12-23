@@ -69,7 +69,7 @@
   (async () => { await wait(300); for (const m of list) for (const id of ['zahar', 'baron']) { const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:3px;align-items:center;height:96px'; row.innerHTML = `<b style="width:62px">${m}</b><span style="width:92px;height:92px;flex:none">${D.liveFace(id)}</span>`; box.append(row); D.cast(id, 'calm'); await wait(900); const src = row.querySelector('svg'); D.cast(id, m); for (let i = 0; i < N; i++) { const c = document.createElement('span'); c.style.cssText = 'width:92px;height:92px;flex:none'; const k = src.cloneNode(true); k.classList.remove('act'); c.append(k); row.append(c); await wait(STEP * (i > 5 ? 3 : 1)); } src.classList.remove('act'); } document.title = 'кадры готовы'; })();
 })(globalThis.D);
 /* ?play=zina,b,30,20#proba или ?play=zahar:2,w,30,15#proba: сам играет в настоящем браузере, нажимая на доску и кнопки, как человек.
-   Поля: сосед или коуч:ступень, цвет, сколько своих ходов, доля нарочно плохих ходов в процентах. ?play=...&hint: иногда берёт подсказку, &back: возвращается назад и играет оттуда.
+   Поля: сосед или коуч:ступень, цвет, сколько своих ходов, доля нарочно плохих ходов в процентах. &fen=...&mv=h2h1q: с позиции и первым ходом, &promo: остановиться на выборе фигуры. ?play=...&hint: иногда берёт подсказку, &back: возвращается назад и играет оттуда.
    После каждого шага сверяет фигуры с позицией, клетки, пока фигура в руке, и не уехала ли разметка. */
 (function (D) {
   'use strict';
@@ -89,13 +89,13 @@
   }
   const words = () => { const t = ($('#talk .say') || $('#bsay') || {}).innerText; if (t && said.at(-1) !== t && !($('#bsay') || {}).hidden) said.push(t); };
   (async () => {
-    await until(() => D.U.engine, 9000, 'движок'); const coach = lvl !== undefined; if (coach) D.S().coach = co; U.newGame(coach ? { mode: 'coach', coach: co, lvl: +lvl } : { mode: 'bot', bot: co }, col); const e = await U.engine(); let hints = 0, back = false;
+    await until(() => D.U.engine, 9000, 'движок'); const coach = lvl !== undefined; if (coach) D.S().coach = co; { const o = coach ? { mode: 'coach', coach: co, lvl: +lvl } : { mode: 'bot', bot: co }; q.get('fen') ? U.playAt(o, col, q.get('fen'), []) : U.newGame(o, col); } const e = await U.engine(); let hints = 0, back = false;
     for (let i = 0; i < +N && !G().over; i++) {
       if (!await until(() => G().over || (G().chess.turn() === G().color && !G().think && !G().busy) || G().wait, 60000, 'ход соперника')) break; if (G().over) break; await wait(500); words(); look('покой');
       if (G().wait) { press(Math.random() < .6 ? '[data-act=undo]' : '[data-act=leave]'); await wait(700); i--; words(); continue; }
       if (q.has('hint') && i > 3 && i % 5 === 0) { hints++; press('[data-act=hint]'); await until(() => G().hint, 30000, 'подсказка'); await wait(500); words(); look('подсказка'); }
       if (q.has('back') && !back && i === 8) { back = true; const l = [...document.querySelectorAll('#moves [data-act^="at:"],#moves button')]; if (l[4]) { l[4].click(); await wait(400); look('история'); if ($('[data-act=from]')) { press('[data-act=from]'); await wait(600); look('отсюда'); continue; } fail('нет «Играть отсюда»'); } }
-      const f = G().chess.fen(), legal = G().chess.moves({ verbose: true }); let u; if (Math.random() * 100 < +bad) { const m = legal[Math.random() * legal.length | 0]; u = m.from + m.to + (m.promotion || ''); } else u = (await e.analyse(f, { nodes: 60000, prio: 8 })).lines[0].pv[0];
+      const f = G().chess.fen(), legal = G().chess.moves({ verbose: true }); let u; if (q.get('mv') && !i) u = q.get('mv'); else if (Math.random() * 100 < +bad) { const m = legal[Math.random() * legal.length | 0]; u = m.from + m.to + (m.promotion || ''); } else u = (await e.analyse(f, { nodes: 60000, prio: 8 })).lines[0].pv[0];
       if (G().chess.fen() !== f) continue; const n = G().moves.length, a = u.slice(0, 2), z = u.slice(2, 4);
       ev('pointerdown', a); if (i % 2) { await wait(60); ev('pointermove', z); await wait(60); look('в руке'); ev('pointerup', z); } else { ev('pointerup', a); await wait(80); look('выбрана'); ev('pointerdown', z); ev('pointerup', z); }
       if (u.length === 5) { await wait(200); const pr = document.querySelector('.prow'); if (!pr) fail('нет выбора фигуры'); else { const r = pr.getBoundingClientRect(), R = B().el.getBoundingClientRect(); if (r.left < R.left - 1 || r.right > R.right + 1 || r.top < R.top - 1 || r.bottom > R.bottom + 1) fail('выбор фигуры за доской'); if (q.has('promo')) return void (log.textContent = 'выбор фигуры'); pr.firstElementChild.click(); } }
