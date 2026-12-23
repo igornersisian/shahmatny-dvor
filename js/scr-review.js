@@ -79,7 +79,7 @@
     panel([from === 'train' ? line('train', 'ask') : line('ask', D.FAMILY[m.x.kind])], '', `<p class="was">В партии было ${D.sanRu(sanOf(m.fen, m.u))}</p>`);
   }
   function panel(t, mood, extra = '', badge = '') {
-    const tr = X.from === 'train', head = tr ? `<p class="step">Осталось: ${D.due().length}</p>` : '';
+    const tr = X.from === 'train', head = tr ? `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>` : '';
     right(`${head}<div id="talk">${U.say(t, mood, extra, badge)}</div><div class="acts">${btn('tip', 'Подсказка', 'teal', 'bulb')}${btn('reveal', 'Показать ответ', '', 'eye')}</div>${tr ? '' : `<div class="acts">${btn('stopx', 'Назад к разбору', '', 'back')}</div>`}`);
   }
   async function tryIt(u) {
@@ -94,7 +94,7 @@
     const { m, from } = X, co = S().coach; X.st = 'told'; X.lead = lead; if (m.done === 'ok') { const e = S().errs.find(x => x.fen === m.fen); if (e) e.ok = 1; D.save(); }
     else U.board.set(m.fen, { arrows: [[m.x.bestPv[0], 'good']] }); U.board.allow(null);
     const tx = m['w' + co] = m['w' + co] || D.tell(co, m.x);
-    right(`${from === 'train' ? `<p class="step">Осталось: ${D.due().length}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'happy' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', 'Дальше', 'main') + btn('stopx', 'К ходу')}</div>`);
+    right(`${from === 'train' ? `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'happy' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', 'Дальше', 'main') + btn('stopx', 'К ходу')}</div>`);
   }
 
   /* ---------- Работа над ошибками ---------- */

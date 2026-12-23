@@ -76,7 +76,7 @@
     const c = new Chess(fen); mv(c, u);
     const end = terminal(c.fen()); let a = null, wa;
     if (end) wa = end === 'mate' ? 100 : 50; else { a = await engine.analyse(c.fen(), { nodes: 300000, prio: 5 }); wa = 100 - winp(a.lines[0]); }
-    const loss = winp(b.lines[0]) - wa;
+    const loss = end ? winp(b.lines[0]) - wa : felt(winp(b.lines[0]) - wa, b.lines[0], a.lines[0]);
     const lostMate = b.lines[0].mate > 0 && b.lines[0].mate <= 2 && end !== 'mate' && !(a && a.lines[0].mate < 0);
     if (loss <= 4 && !lostMate) return { ok: true, best: false };
     return { ok: false, close: loss < 9 && !lostMate, x: explain(fen, u, b, a), loss };
