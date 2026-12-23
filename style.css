@@ -171,3 +171,4 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 .wide .s-n,:root:not(.wide) .s-w{display:none}
 .wide .revt .coach .mug{width:104px;height:104px;border-radius:26px}
 :root:not(.wide) .table{overflow-x:clip}
+:root:not(.wide) .right>.tools{margin-top:auto}

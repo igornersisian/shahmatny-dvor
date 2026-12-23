@@ -17,7 +17,7 @@
   D.habit = () => {
     const g = S.games.filter(x => x.fams); if (!g.length) return null; // новые в начале
     let best = null;
-    for (const f of g[0].fams) { let n = 0; while (g[n] && g[n].fams.includes(f)) n++; if (n >= 2 && f !== 'draw' && (!best || n > best.n || (n === best.n && best.f === 'plan'))) best = { f, n }; }
+    for (const f of g[0].fams) { let n = 0; const ok = x => x.fams.includes(f) && (f !== 'plan' || x.fams.every(y => y === 'plan')); while (g[n] && ok(g[n])) n++; /* «без грубых потерь» говорим, только если их и правда не было */ if (n >= 2 && f !== 'draw' && (!best || n > best.n || (n === best.n && best.f === 'plan'))) best = { f, n }; }
     if (best) return best;
     if (g[1] && g[1].fams.includes('hang') && !g[0].fams.includes('hang')) return { f: 'better' };
     return null;

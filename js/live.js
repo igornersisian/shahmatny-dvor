@@ -93,13 +93,13 @@
   /* Слова коуча о ходе игрока прямо в партии */
   /* Название дебюта, его идея и, если есть, чего остерегаться */
   const opened = {};
-  function openSay(co, name) {
-    const i = D.ideaOf(name), k = co + name; if (opened[k]) return opened[k]; if (!i) return `${name}.`; const low = i.risk.charAt(0).toLowerCase() + i.risk.slice(1);
+  function openSay(co, name, mer) {
+    const i = D.ideaOf(name), k = co + name; if (opened[k]) return opened[k]; if (!i) return `${name}. ${mer && merit(co, mer) || (co === 'zahar' ? 'Редкая птица, но имя у неё есть.' : 'Редкость. Кто-то не поленился её назвать.')}`; const low = i.risk.charAt(0).toLowerCase() + i.risk.slice(1);
     return opened[k] = `${name}. ${i.idea}${i.risk ? ' ' + (co === 'zahar' ? 'Только помни: ' : 'Но учтите: ') + low : ''}`;
   }
   /* op: { name, fresh }, если этим ходом дебют получил новое имя */
   function onMove(co, j, op) {
-    if (j.cls === 'book') return op && op.fresh ? openSay(co, op.name) : `${op && op.changed ? op.name + '. ' : ''}${merit(co, j.mer) || ln(co, 'play', 'book')}`;
+    if (j.cls === 'book') return op && op.fresh ? openSay(co, op.name, j.mer) : `${op && op.changed ? op.name + '. ' : ''}${merit(co, j.mer) || ln(co, 'play', 'book')}`;
     if (j.cls === 'mistake' || j.cls === 'blunder' || j.cls === 'miss') {
       const t = LOSES.has(j.x.kind) ? tell(co, j.x, { rule: false }).what : D.line(co, 'ask', D.FAMILY[j.x.kind]);
       return `${ln(co, 'play', 'stop')} ${t}`;
@@ -124,7 +124,7 @@
   function comment(co, j, o) {
     const r = COACHES[co].v.rev, L = k => ln(co, 'rev', o.self && /^o(B|G|I|Miss)/.test(k) ? 's' + k.slice(1) : k), him = o.self ? 'у меня' : 'у соперника';
     if (j.end === 'mate') return L(o.mine ? 'mate' : 'oMate');
-    if (j.cls === 'book') return o.fresh === 'idea' ? openSay(co, o.opening) : o.fresh && !o.lastBook ? `${o.opening}. ${merit(co, j.mer)}`.trim() : o.lastBook && o.opening ? `${r.end(o.opening)} ${merit(co, j.mer)}`.trim() : merit(co, j.mer) || r.book(o.opening);
+    if (j.cls === 'book') return o.fresh === 'idea' ? openSay(co, o.opening, j.mer) : o.fresh && !o.lastBook ? `${o.opening}. ${merit(co, j.mer) || r.book('')}`.trim() : o.lastBook && o.opening ? `${r.end(o.opening)} ${merit(co, j.mer)}`.trim() : merit(co, j.mer) || r.book(o.opening);
     if (o.mine) {
       if (j.cls === 'brill') return r.brill;
       if (j.cls === 'great') return D.praiseText(co, { me: desc(mv(new Chess(o.fen), o.u)), kind: 'only' });
