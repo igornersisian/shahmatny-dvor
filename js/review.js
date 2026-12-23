@@ -3,7 +3,12 @@
   'use strict';
   const { winp, explain, uci, mv, V } = D;
   const CLASSES = [['best', 1.5], ['good', 5], ['inaccuracy', 10], ['mistake', 20], ['blunder', 101]];
-  const cls = (loss, same) => same ? 'best' : CLASSES.find(x => loss < x[1])[0];
+  /* Когда партия уже решена, шансы почти не меняются. Чтобы отданный ферзь не звался лучшим ходом, смотрим ещё и на саму оценку. */
+  const val = l => l.mate != null ? (l.mate > 0 ? 1 : -1) * (Math.abs(l.mate) <= 2 ? 1800 : 1200) : Math.max(-1200, Math.min(1200, l.cp));
+  const cls = (loss, same, b, a, end) => {
+    if (same) return 'best'; const k = CLASSES.find(x => loss < x[1])[0]; if (!b || !a || end || !['best', 'good'].includes(k)) return k;
+    const drop = val(b) + val(a); return drop >= 350 ? 'inaccuracy' : drop >= 120 ? 'good' : k;
+  };
   const accOf = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
   /* fens[i] — позиция перед i-м ходом, fens[n] — финал. an[i] — анализ (или null для финала). */
@@ -15,7 +20,7 @@
       const b = an[i], a = an[i + 1], end = terminal(game.fens[i + 1]);
       const wb = winp(b.lines[0]), wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]);
       const u = game.moves[i], same = b.lines[0] && b.lines[0].pv[0] === u, loss = same ? 0 : Math.max(0, wb - wa);
-      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : cls(loss, same), same });
+      out.push({ i, u, color: game.fens[i].split(' ')[1], loss, wb, wa, cls: end === 'mate' ? 'best' : cls(loss, same, b.lines[0], a && a.lines[0], end), same });
     }
     return out;
   }

@@ -3,9 +3,9 @@
   'use strict';
   const { U, icon, star, face, COACHES, cap, say } = D, { $, esc, btn, tool, line } = U, S = () => D.S();
   const FORCE = ['gosha', 'tonya', 'vadik', 'raya', 'boris', 'nyura']; // сила коуча по ступеням
-  let G = null; U.game = () => G;
+  let G = null; U.game = () => G; U.endPause = 1100;
   const live = () => G.mode === 'coach', stale = t => t !== U.token || !G;
-  const setup = o => { const c = o.mode === 'coach'; return { mode: c ? 'coach' : 'bot', id: c ? null : o.bot, coach: c ? o.coach : null, lvl: o.lvl || 0, bot: c ? { ...U.bot(FORCE[o.lvl || 0]), style: {} } : U.bot(o.bot), color: 'w', chess: new Chess(), moves: [], sans: [], fens: [U.START], an: [], hints: 0, backs: 0, over: null, view: null, hint: null, cls: [], gave: 0, busy: false, wait: false }; };
+  const setup = o => { const c = o.mode === 'coach'; return { mode: c ? 'coach' : 'bot', id: c ? null : o.bot, coach: c ? o.coach : null, lvl: o.lvl || 0, bot: c ? { ...U.bot(FORCE[o.lvl || 0]), style: {} } : U.bot(o.bot), color: 'w', chess: new Chess(), moves: [], sans: [], caps: [], fens: [U.START], an: [], hints: 0, backs: 0, over: null, view: null, hint: null, cls: [], gave: 0, busy: false, wait: false }; };
 
   U.newGame = (o, color) => {
     if (color === 'r') color = Math.random() < .5 ? 'w' : 'b';
@@ -17,7 +17,7 @@
     const c = S().cur; if (!c) return; G = setup(c); G.color = c.color; G.hints = c.hints; G.backs = c.backs; for (const u of c.moves) push(D.mv(G.chess, u)); if (live()) S().coach = c.coach || S().coach;
     U.go('play'); if (live()) talk(D.playLine_(S().coach, 'play', 'quiet')); else botSay('mid'); if (G.chess.turn() !== G.color) reply(); else warm();
   };
-  const push = m => { G.moves.push(D.uci(m)); G.sans.push(m.san); G.fens.push(G.chess.fen()); };
+  const push = m => { G.moves.push(D.uci(m)); G.sans.push(m.san); G.caps.push(m.captured ? D.other(m.color) + m.captured : ''); G.fens.push(G.chess.fen()); };
   const keep = () => { S().cur = G.over || !G.moves.length ? null : { mode: G.mode, bot: G.id, coach: G.coach, lvl: G.lvl, color: G.color, moves: G.moves, hints: G.hints, backs: G.backs }; D.save(); };
   const myTurn = () => !G.over && !G.wait && !G.busy && G.view == null && G.chess.turn() === G.color;
 
@@ -39,7 +39,7 @@
     const n = G.view == null ? G.moves.length : G.view, last = n ? G.moves[n - 1] : null, b = U.board, at = last && last.slice(2, 4), k = live() && G.view == null ? G.cls[n - 1] : null;
     b.set(G.fens[n], { last, keep: true, still: o.still, badges: k && at ? { [at]: k } : {} });
     const mine = myTurn(); b.allow(mine ? G.color : null, !G.over && !G.wait && G.view == null && !live() ? G.color : null);
-    for (const [id, c] of [['#tk0', G.color], ['#tk1', D.other(G.color)]]) $(id).innerHTML = U.taken(G.fens[n], c);
+    for (const [id, c] of [['#tk0', G.color], ['#tk1', D.other(G.color)]]) $(id).innerHTML = U.taken(G.fens[n], c, G.caps.slice(0, n));
     $('#moves').innerHTML = U.list(G.sans, n, live() ? G.cls : null); U.scrollList();
     $('#turn').textContent = G.over ? '' : G.view != null ? `Ход ${n} из ${G.moves.length}` : mine ? 'Твой ход' : ''; $('#turn').classList.toggle('on', mine);
     panel();
@@ -50,7 +50,7 @@
       + `<nav class="tools">${tool('hint', G.hint ? 'Показать' : 'Подсказка', 'bulb', G.hint ? 'hot' : '', !myTurn())}${tool('undo', 'Вернуть', 'undo', '', !can && !G.wait)}${tool('prev', 'Назад', 'back', '', n < 1)}${tool('nextp', 'Вперёд', 'next', '', G.view == null)}${tool('menu', 'Ещё', 'more')}</nav>`;
   }
   const talk = (t, mood = '', extra = '', badge = '') => { if (!G) return; $('#talk').innerHTML = U.say(t, mood, extra, badge); G.talk = [t, mood, extra, badge]; };
-  function botSay(k, p = 1) { if (live() || Math.random() > p) return false; const e = $('#bsay'), t = D.botLine(G.bot, k); if (!e || !t) return false; e.hidden = false; e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); return true; }
+  function botSay(k, p = 1) { if (live() || Math.random() > p) return false; const e = $('#bsay'), t = D.botLine(G.bot, k); if (!e || !t) return false; e.hidden = false; e.textContent = t; G.saidAt = G.moves.length; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); return true; }
 
   /* ---------- Ходы ---------- */
   function apply(u) {
@@ -67,7 +67,7 @@
       const c = new Chess(G.fens.at(-1)); D.mv(c, u); G.ask = u; U.board.set(c.fen(), { last: u }); U.board.allow(null); panel(); return;
     }
     G.ask = null; const at = Date.now(), m = apply(u); if (live()) { const over = finish(); if (!over) { show(); coachMove(m, at); } return; }
-    if (finish()) return; show(); if (/\+/.test(m.san)) botSay('checked', .8); else if (m.captured && D.V[m.captured] >= 3) botSay('lost', .75); if ($('#talk').innerHTML) $('#talk').innerHTML = ''; reply(m);
+    if (finish()) return; show(); if (G.moves.length - (G.saidAt || 0) > 3) $('#bsay').hidden = true; if (/\+/.test(m.san)) botSay('checked', .8); else if (m.captured && D.V[m.captured] >= 3) botSay('lost', .75); if ($('#talk').innerHTML) $('#talk').innerHTML = ''; reply(m);
   }
   async function reply(prev) {
     const t = U.token, n = G.moves.length, t0 = Date.now(); let e; try { e = await U.engine(); } catch (x) { if (!stale(t)) talk(U.ENGERR, 'shocked'); return; }
@@ -115,14 +115,14 @@
   function finish(resigned) {
     const c = G.chess; let res = null; if (resigned) res = 'loss'; else if (c.isCheckmate()) res = c.turn() === G.color ? 'loss' : 'win'; else if (c.isGameOver()) res = 'draw'; if (!res) return false;
     G.over = res; G.wait = false; G.hint = G.ask = null; const got = [];
-    if (!live()) { const b = S().bots[G.id] = S().bots[G.id] || { s: [0, 0, 0] }; b[res] = (b[res] || 0) + 1; if (res === 'win') { if (D.addStar(G.id, 0)) got.push('за победу'); if (!G.hints && !G.backs && D.addStar(G.id, 1)) got.push('за победу без подсказок и возвратов'); } }
+    if (!live()) { const b = S().bots[G.id] = S().bots[G.id] || { s: [0, 0, 0] }; b[res] = (b[res] || 0) + 1; if (res === 'win') { if (D.addStar(G.id, 0)) got.push('за победу'); if (!G.hints && !G.backs && D.addStar(G.id, 1)) got.push('за игру без подсказок и возвратов'); } }
     else if (res === 'win') S().cwins[G.lvl] = (S().cwins[G.lvl] || 0) + 1;
     G.rec = { t: Date.now(), bot: G.id, coach: G.coach && S().coach, name: live() ? COACHES[S().coach].name : G.bot.name, color: G.color, moves: G.moves.slice(), start: null, res }; S().cur = null; D.addGame(G.rec);
     if (live() && c.isCheckmate()) G.cls[G.moves.length - 1] = res === 'win' ? 'best' : undefined;
     show(); D.play(res === 'win' ? 'win' : res === 'loss' ? 'lose' : 'draw');
-    const co = S().coach, say1 = live() ? D.playLine_(co, 'play', res === 'loss' ? 'lose' : res) : D.botLine(G.bot, res === 'win' ? 'lose' : res === 'loss' ? 'win' : 'draw'); if (!live()) botSay(res === 'win' ? 'lose' : res === 'loss' ? 'win' : 'draw');
+    const co = S().coach, say1 = live() ? D.playLine_(co, 'play', res === 'loss' ? 'lose' : res) : D.botLine(G.bot, res === 'win' ? 'lose' : res === 'loss' ? 'win' : 'draw'); if (!live()) $('#bsay').hidden = true;
     const why = resigned ? 'Партия сдана' : res === 'draw' ? drawWhy(c) : `Мат на ${Math.ceil(G.moves.length / 2)}-м ходу`; $('#talk').innerHTML = '';
-    $('#over').innerHTML = `<div class="res" role="dialog" aria-label="Итог партии">${U.round('hideover', 'Скрыть', 'close')}<span class="mug big">${live() ? face(co, res === 'loss' ? 'happy' : 'shocked') : face(G.id)}</span><h2>${{ win: 'Победа!', loss: 'Поражение', draw: 'Ничья' }[res]}</h2><p class="muted">${why}</p><p class="q">${esc(live() && resigned ? COACHES[co].v.play.leave[0] && 'Бывает. Разберём, где повернулось.' : say1)}</p>${got.length ? `<p class="got">${star(1)}<span>Звезда ${got.join(' и ')}</span></p>` : ''}<div class="acts big col">${btn('torev', 'Разобрать партию', 'main')}</div><div class="acts big">${btn('again', 'Реванш')}${btn(live() ? 'coachset' : 'bots', live() ? 'Другая сила' : 'Другой сосед')}</div></div>`;
+    const g = G, box = () => { if (G === g && U.view === 'play' && G.view == null) $('#over').innerHTML = `<div class="res" role="dialog" aria-label="Итог партии">${U.round('hideover', 'Скрыть', 'close')}<span class="mug big">${live() ? face(co, res === 'loss' ? 'happy' : 'shocked') : face(G.id)}</span><h2>${{ win: 'Победа!', loss: 'Поражение', draw: 'Ничья' }[res]}</h2><p class="muted">${why}</p><p class="q">${esc(live() && resigned ? COACHES[co].v.play.leave[0] && 'Бывает. Разберём, где повернулось.' : say1)}</p>${got.length ? `<p class="got">${star(1).repeat(got.length)}<span>${got.length > 1 ? 'Две звезды: ' : 'Звезда '}${got.join(' и ')}</span></p>` : ''}<div class="acts big col">${btn('torev', 'Разобрать партию', 'main')}</div><div class="acts big">${btn('again', 'Реванш')}${btn(live() ? 'coachset' : 'bots', live() ? 'Другая сила' : 'Другой сосед')}</div></div>`; }; if (resigned || !U.endPause) box(); else setTimeout(box, U.endPause); // сначала видно сам мат, потом итог
     return true;
   }
   const drawWhy = c => c.isStalemate() ? 'Пат: ходить некуда, но и шаха нет' : c.isThreefoldRepetition() ? 'Позиция повторилась в третий раз' : c.isInsufficientMaterial() ? 'Поставить мат больше нечем' : 'Пятьдесят ходов без взятий и ходов пешками';
@@ -138,7 +138,7 @@
   function undo() {
     if (unask()) return;
     if (G.over || !G.moves.length) return; const w = G.wait, mine = G.chess.turn() === G.color, k = w ? 1 : mine ? 2 : 1; if (mine && !w && G.moves.length < 2) return;
-    U.token++; G.wait = G.busy = G.think = false; for (let i = 0; i < k; i++) { G.chess.undo(); G.moves.pop(); G.sans.pop(); G.fens.pop(); }
+    U.token++; G.wait = G.busy = G.think = false; for (let i = 0; i < k; i++) { G.chess.undo(); G.moves.pop(); G.sans.pop(); G.caps.pop(); G.fens.pop(); }
     G.an.length = Math.min(G.an.length, G.fens.length); G.cls.length = Math.min(G.cls.length, G.moves.length); G.backs++; G.hint = G.fb = null; G.view = null; U.board.pre = null; D.play('move'); keep(); show();
     if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); const g = G, k2 = G.fens.length - 1; if (G.an[k2]) flush(G.an[k2]).then(a => { if (g === G && G.fens.length - 1 === k2) bar(a, k2); }); } else $('#talk').innerHTML = '';
     warm();

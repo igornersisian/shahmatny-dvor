@@ -34,16 +34,17 @@
   U.mkBoard = o => { U.board = new D.Board($('#board'), { dots: () => S().dots, queen: () => S().queen, ...o }); U.fit(); return U.board; };
   /* Шкала: w от 0 до 100, доля белых */
   U.ebar = (w, l, turn) => {
-    const e = $('#ebar'); if (!e) return; const flip = U.board && U.board.flipped; e.classList.toggle('fl', !!flip); e.style.setProperty('--w', Math.max(3, Math.min(97, w)).toFixed(1) + '%');
+    const e = $('#ebar'); if (!e) return; const flip = U.board && U.board.flipped; e.classList.toggle('fl', !!flip); e.style.setProperty('--w', (w <= 0 ? 0 : w >= 100 ? 100 : Math.max(3, Math.min(97, w))).toFixed(1) + '%');
     let t = ''; if (l) { const s = turn === 'w' ? 1 : -1; t = l.mate != null ? 'М' + Math.abs(l.mate) : Math.abs(l.cp / 100).toFixed(1); e.setAttribute('aria-label', l.mate != null ? `Мат за ${U.moves(Math.abs(l.mate))} у ${l.mate * s > 0 ? 'белых' : 'чёрных'}` : `Оценка ${(l.cp * s / 100).toFixed(1)} в пользу белых`); }
     e.classList.toggle('bl', w < 50); $('b', e).textContent = t;
   };
   /* Снятые фигуры и перевес */
   const ORDER = 'pnbrq', FULL = { p: 8, n: 2, b: 2, r: 2, q: 1 };
-  U.taken = (fen, by) => {
+  /* caps: взятые фигуры по ходам. По одной позиции превращённая пешка выглядела бы съеденной. */
+  U.taken = (fen, by, caps) => {
     const c = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } }; for (const x of fen.split(' ')[0]) { const t = x.toLowerCase(); if (ORDER.includes(t)) c[x === t ? 'b' : 'w'][t]++; }
     const foe = D.other(by), sum = k => [...ORDER].reduce((s, t) => s + c[k][t] * D.V[t], 0), d = sum(by) - sum(foe);
-    const h = [...ORDER].map(t => { const n = Math.max(0, FULL[t] - c[foe][t]); return n ? `<span class="tk">${D.piece(t, foe).repeat(n)}</span>` : ''; }).join('');
+    const h = [...ORDER].map(t => { const n = caps ? caps.filter(x => x === foe + t).length : Math.max(0, FULL[t] - c[foe][t]); return n ? `<span class="tk">${D.piece(t, foe).repeat(n)}</span>` : ''; }).join('');
     return `<span class="taken" aria-hidden="true">${h}${d > 0 ? `<b>+${d}</b>` : ''}</span>`;
   };
   U.list = (sans, cur, cls) => {

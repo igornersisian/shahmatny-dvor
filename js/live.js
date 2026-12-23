@@ -56,7 +56,7 @@
   function judge(fen, u, b, a, o = {}) {
     const c = new Chess(fen), only = c.moves().length === 1; mv(c, u); const f2 = c.fen(), end = D.terminal(f2);
     const wb = winp(b.lines[0]), wa = end === 'mate' ? 100 : end === 'draw' ? 50 : 100 - winp(a.lines[0]), same = b.lines[0].pv[0] === u || end === 'mate', loss = same ? 0 : Math.max(0, wb - wa);
-    let cls = end === 'mate' ? 'best' : D.cls(loss, same);
+    let cls = end === 'mate' ? 'best' : D.cls(loss, same, b.lines[0], a && a.lines[0], end);
     const mate2 = !same && b.lines[0].mate > 0 && b.lines[0].mate <= 2 && !(a && a.lines[0].mate < 0 && -a.lines[0].mate <= b.lines[0].mate + 1);
     if (mate2 && !BAD.has(cls)) cls = 'inaccuracy';
     if (o.book) cls = 'book';
@@ -113,7 +113,7 @@
     if (x.kind === 'allow_mate1') return `${L('oBad')} ${cap(say(x.reply))}.`;
     if (x.kind === 'allow_mate') return `${L('oBad')} ${cap(say(x.reply))}, и мат не позже чем через ${n}.`;
     if (x.kind === 'stalemate' || x.kind === 'draw') return `${L('oBad')} Партия сразу ничья.`;
-    if (LOSES.has(x.kind) && x.reply && x.loss && x.loss.lost.length) return `${L('oBad')} Ответ ${say(x.reply)}, и по линии плюс ${trade(x.loss, 'n')}.`;
+    if (LOSES.has(x.kind) && x.reply && x.loss && x.loss.lost.length) return `${L('oBad')} Теперь ${say(x.reply)}, и у соперника минус ${trade(x.loss, 'n')}.`;
     if (/^missed/.test(x.kind)) return `${L('oMiss')} Было ${say(x.best)}.`;
     return `${L('oBad')} Сильнее было ${say(x.best)}.`;
   }
