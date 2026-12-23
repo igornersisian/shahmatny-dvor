@@ -187,3 +187,5 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 :root:not(.wide) .vs #stop{display:grid;grid-template:26px 50px/auto 1fr auto;gap:0 10px;height:80px;padding:0 8px 4px;align-items:center}:root:not(.wide) .vs #stop .mug{grid-row:1/3;width:70px;height:70px;border-radius:21px}:root:not(.wide) .vs #stop .nm{display:flex;gap:8px;align-items:center;overflow:hidden}:root:not(.wide) .vs #stop .nm b{white-space:nowrap}
 :root:not(.wide) .vs #stop .bubble{grid-column:2/4;padding:5px 12px;margin-left:4px;font-size:15px;line-height:1.22;min-height:34px;display:flex;align-items:center;justify-self:start}:root:not(.wide) .vs #sbot{height:36px}:root:not(.wide) .clk{height:26px;min-width:84px;padding:0 9px;font-size:17px;border-radius:8px}:root:not(.wide) .clk .ic{width:15px;height:15px}
 :root:not(.wide) .coach .say{--ty:min(50%,38px)}
+:root:not(.wide) .vs #stop .bubble.sm{font-size:13.5px;line-height:1.25}
+.bubble.nil{visibility:hidden}

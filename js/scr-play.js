@@ -93,7 +93,7 @@
   const paint = x => { const e = $('#talk'); if (e) e.innerHTML = x ? U.say(...x) : ''; if (x && live()) U.tuck(); };
   /* Реплика принадлежит текущей позиции: если сейчас открыт старый ход, она подождёт возвращения */
   const talk = (t, mood = '', extra = '', badge = '') => { if (!G) return; G.talk = [t, mood, extra, badge]; if (G.view == null) paint(G.talk); };
-  const hush = () => { G.talk = null; paint(); };
+  const hush = () => { G.talk = null; paint(); }, unsay = () => { hush(); $$('.bubble').forEach(e => { e.textContent = ''; e.classList.add('nil'); }); };
   const shown = () => G.view == null ? G.moves.length : G.view;
   /* Слова и шкала для того хода, который сейчас на доске */
   function recall() { gauge(); if (G.view == null) { if (live() || G.talk) paint(G.talk); return; } if (live()) note(G.view); else { paint(); $$('.bubble').forEach(e => e.classList.add('old')); } }
@@ -112,7 +112,7 @@
   }
   function botSay(k, p = 1, o = '') { if (live() || Math.random() > p) return false; const t = $('#bsay') && D.botLine(G.bot, k, o); if (!t) return false; speak(t); return true; }
   /* Фраза остаётся в облачке до следующей, старая бледнеет. Место под облачко занято всегда, поэтому доска не прыгает */
-  const speak = t => { G.saidAt = G.moves.length; $$('.bubble').forEach(e => { e.textContent = t; e.classList.remove('pop', 'old'); void e.offsetWidth; e.classList.add('pop'); }); };
+  const speak = t => { G.saidAt = G.moves.length; $$('.bubble').forEach(e => { e.textContent = t; e.classList.toggle('sm', t.length > 48); e.classList.remove('pop', 'old', 'nil'); void e.offsetWidth; e.classList.add('pop'); }); };
 
   /* ---------- Ходы ---------- */
   function apply(u, spent) {
@@ -225,7 +225,7 @@
   function fromHere() {
     if (G.view == null) return; const n = G.view;
     if (G.over) return U.playAt({ mode: G.mode, bot: G.id, coach: G.coach, lvl: G.lvl, ...(G.clk ? { tc: G.clk.tc.key, ck: G.clk.ck.slice(0, n) } : {}) }, G.color, G.start, G.moves.slice(0, n));
-    trim(n); D.play('move'); keep(); show(); if (live()) talk(D.playLine_(S().coach, 'play', 'back')); else hush(); evalNow(); if (G.chess.turn() !== G.color) reply(); else warm();
+    trim(n); D.play('move'); keep(); show(); if (live()) talk(D.playLine_(S().coach, 'play', 'back')); else botSay('back') ? hush() : unsay(); evalNow(); if (G.chess.turn() !== G.color) reply(); else warm();
   }
   function uncut() {
     const c = G.cut; if (!c || G.over) return; U.token++; G.cut = null; while (G.moves.length) { G.chess.undo(); G.moves.pop(); } G.sans = []; G.caps = []; G.fens.length = 1; for (const u of c.moves) push(D.mv(G.chess, u)); if (c.clk) { G.clk.ck = c.clk.ck.slice(); G.clk.fresh(); G.clk.used = c.clk.used; }
@@ -237,7 +237,7 @@
     if (G.over || !G.moves.length) return; const w = G.wait, mine = G.chess.turn() === G.color, k = w ? 1 : mine ? 2 : 1; if (mine && !w && G.moves.length < 2) return;
     U.token++; G.cut = null; G.wait = G.busy = G.think = false; for (let i = 0; i < k; i++) { G.chess.undo(); G.moves.pop(); G.sans.pop(); G.caps.pop(); G.fens.pop(); }
     cutTo(); G.backs++; G.hint = G.fb = null; G.view = null; U.board.pre = null; D.play('move'); keep(); show();
-    if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); evalNow(); } else hush();
+    if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); evalNow(); } else botSay('back') ? hush() : unsay();
     warm();
   }
   const unask = () => { if (G.ask) { G.ask = null; show({ still: true }); return true; } };

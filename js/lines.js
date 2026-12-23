@@ -23,7 +23,7 @@
   let used = new Set(); const KEEP = 60;
   D.newTalk = () => { used = new Set(); };
   D.botLine = (b, k, o = '') => {
-    const l = (all[b.id] || {})[k]; if (!l) return ''; const mem = D.S && D.S().said || [], key = i => b.id + k + i, free = l.map((t, i) => i).filter(i => !used.has(key(i))); if (!free.length) { if (!['win', 'lose', 'draw'].includes(k)) return ''; free.push(0); }
+    const l = (all[b.id] || {})[k]; if (!l) return ''; const mem = D.S && D.S().said || [], key = i => b.id + k + i, free = l.map((t, i) => i).filter(i => !used.has(key(i)) && (!o || l[i].length - 3 + o.length <= 50)); if (!free.length) { if (!['win', 'lose', 'draw'].includes(k)) return ''; free.push(0); }
     free.sort((x, y) => mem.lastIndexOf(key(x)) - mem.lastIndexOf(key(y))); const old = free.filter(i => mem.lastIndexOf(key(i)) < 0), pool = old.length ? old : free.slice(0, Math.max(1, free.length >> 1)), i = pool[Math.random() * pool.length | 0];
     used.add(key(i)); if (D.S) { D.S().said = [...mem.filter(x => x !== key(i)), key(i)].slice(-KEEP * 4); } return l[i].replace('{o}', o);
   };
