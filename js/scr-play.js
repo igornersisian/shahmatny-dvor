@@ -49,7 +49,7 @@
     for (const [id, c] of [['#tk0', G.color], ['#tk1', D.other(G.color)]]) $(id).innerHTML = U.taken(G.fens[n], c, G.caps.slice(0, n));
     $('#moves').innerHTML = U.list(G.sans, n, live() ? G.cls : null); U.scrollList();
     $('#turn').textContent = G.over ? '' : G.view != null ? `Ход ${n} из ${G.moves.length}` : mine ? 'Твой ход' : ''; $('#turn').classList.toggle('on', mine);
-    { const nm = D.openingOf(G.fens.slice(0, n + 1)).name, s = $('#sub'), e = $('#opn'); if (e) { e.textContent = nm; e.hidden = !nm; } s.textContent = nm || G.sub; s.classList.toggle('on', !!nm); }
+    { const nm = D.openingOf(G.fens.slice(0, n + 1)).name, s = $('#sub'), e = $('#opn'); if (e) { e.textContent = nm; e.hidden = !nm; } s.innerHTML = `<span class="s-w">${G.sub}</span><span class="s-n">${nm || G.sub}</span>`; s.classList.toggle('on', !!nm); }
     lamps(); panel();
   }
   /* Звёзды этой партии: горят все три, гаснут сразу, как только взял подсказку или вернул ход */

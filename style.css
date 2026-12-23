@@ -167,3 +167,5 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 .lookgo{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px 8px 8px;border:0;border-radius:16px;background:var(--card);text-align:left}.lookgo .mini{display:grid;grid-template-columns:repeat(3,28px);border-radius:8px;overflow:hidden;flex:none}.lookgo .mini i{width:28px;height:28px}.lookgo>span:nth-child(2){flex:1;display:grid;line-height:1.25}
 .snds{display:grid;gap:6px}.snds>div{display:flex;gap:6px}.snds [role=radio]{flex:1;display:grid;min-height:48px;padding:6px 14px;border:0;border-radius:13px;background:var(--card);text-align:left;line-height:1.2}.snds [aria-checked=true]{outline:3px solid var(--teal);outline-offset:-3px}.snds .btn{flex:none;font-size:14.5px}.snds .btn .ic{width:18px;height:18px}
 .opn{font-size:14.5px;font-weight:600;color:var(--teal-ink);padding:0 6px 4px;line-height:1.25;flex:none}:root:not(.wide) .opn{display:none}.ttl small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:root:not(.wide) .ttl small.on{color:var(--teal-ink);font-weight:600}
+
+.wide .s-n,:root:not(.wide) .s-w{display:none}
