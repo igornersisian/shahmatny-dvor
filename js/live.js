@@ -16,6 +16,7 @@
       great: ['Глазастый ход! Остальные были заметно хуже.', 'Вот это находка. Другого хорошего не было.'], brill: ['Ого. Отдать и не прогадать, это надо уметь.', 'Красота. Жертва, и она работает.'],
       inaccuracy: ['Можно и так, но было чуть точнее.', 'Терпимо. Хотя есть ход получше.'], stop: ['Погоди.', 'Стой-ка.', 'Не спеши.'], again: 'Верни ход и попробуй иначе. Или оставь, доиграем так.',
       mate1: w => `Осторожно, грозит мат: ${w.m}.`, warn: w => `Гляди, я нацелился на ${w.a}, поле ${w.sq}.`, check: ['Шах тебе. Уйди, закройся или забери обидчика.', 'Шах. Спокойно, выход есть.'],
+      free: w => `Терпимо, но можно было забрать ${w.a} на ${w.sq}.`,
       gift: ['Кажется, я сам ошибся. Найдёшь, как наказать?', 'Ох, зря я так. Посмотри внимательно.'], quiet: ['Твой ход.', 'Думай, не гоню.', 'Ну, что придумаешь?', 'Ходи.', 'Чай подлил. Ходи.', 'Осмотрись, прежде чем браться.', 'Я сходил, очередь твоя.'],
       back: ['Правильно, переиграем.', 'Вернули. Смотри ещё раз.'], leave: ['Ладно, играем дальше.', 'Как скажешь. Выкрутимся.'], ahead: 'У тебя перевес. Меняй фигуры, пешки береги.', behind: 'Мне сейчас легче. Ищи шахи и угрозы, усложняй.',
       win: ['Мат! Обыграть меня не каждый может. Садись, разберём.'], lose: ['Мат. Ничего, зато теперь есть что разобрать.'], draw: ['Ничья. Хорошо посидели.']
@@ -33,6 +34,7 @@
       great: ['Единственный хороший ход, и вы его нашли. Подозрительно.', 'Остальные были заметно хуже. Я открыл второй глаз.'], brill: ['Отдали фигуру и выиграли от этого. Я так делаю с вазами.', 'Жертва, и она работает. Встаю. Нет, лежу, но с уважением.'],
       inaccuracy: ['Можно точнее. Но я не настаиваю.', 'Ход так себе. Не страшно, я видел страшное.'], stop: ['Лапа на доске.', 'Нет-нет-нет.', 'Замрите.'], again: 'Верните, пока я добрый. Или оставьте, мне же лучше.',
       mate1: w => `Я в одном прыжке от мата: ${w.m}. Это я вам по доброте.`, warn: w => `Я смотрю на ${w.a}, поле ${w.sq}. Просто смотрю. Пока.`, check: ['Шипим на вашего короля. Реагируйте.', 'Шах. Прячьте, закрывайте или кусайте в ответ.'],
+      free: w => `Сойдёт. Но на ${w.sq} можно было съесть ${w.a}. Я бы съел.`,
       gift: ['Я уронил что-то со стола. Найдёте что?', 'Так. Я сходил неудачно. Не смотрите. Ладно, смотрите.'], quiet: ['Ваш ход.', 'Я жду. Одним глазом.', 'Ходите, я не сплю. Почти.', 'Ну?', 'Моя лапа сходила. Теперь ваша.', 'Думайте. Я пока умоюсь.', 'Доска нагрета, можно ходить.'],
       back: ['Вернули. Я никому не скажу. За сосиску.', 'Мудро. Ещё попытка.'], leave: ['Смело. Продолжаем.', 'Ваше право. Моя еда.'], ahead: 'Вам сейчас лучше. Меняйте фигуры и не мурлыкайте раньше времени.', behind: 'Мне сейчас уютнее. Шахи и угрозы, это ваш шанс.',
       win: ['Мат. Мне. Я ухожу под диван. Разбор проведу оттуда.'], lose: ['Мат. Вам. Зато разбор будет с удовольствием. Моим.'], draw: ['Ничья. Миска пополам.']
@@ -59,13 +61,19 @@
     let cls = end === 'mate' ? 'best' : D.cls(loss, same, b.lines[0], a && a.lines[0], end);
     const mate2 = !same && b.lines[0].mate > 0 && b.lines[0].mate <= 2 && !(a && a.lines[0].mate < 0 && -a.lines[0].mate <= b.lines[0].mate + 1);
     if (mate2 && !BAD.has(cls)) cls = 'inaccuracy';
+    /* Партия и так хороша, но мимо прошла целая фигура: об этом коуч скажет прямо */
+    let free = null;
+    if (!same && !end && !o.book && ['best', 'good', 'inaccuracy'].includes(cls) && D.val(b.lines[0]) + D.val(a.lines[0]) >= 120) {
+      const bm = desc(mv(new Chess(fen), b.lines[0].pv[0])), l = bm.captured && V[bm.captured] >= 3 && loot(fen).find(x => x.sq === bm.to && x.gain >= 2.5);
+      if (l) { free = { type: l.type, sq: l.sq }; cls = 'inaccuracy'; }
+    }
     if (o.book) cls = 'book';
     else if (!BAD.has(cls) && end !== 'mate' && !only) {
       const gap = b.lines[1] ? (same ? wb - winp(b.lines[1]) : 0) : 0, m = mv(new Chess(fen), u);
       if (sacrifice(fen, u, wb, wa) && loss < 2) cls = 'brill';
       else if (same && gap >= 15 && !(o.prevTo === m.to && o.prevTook) && wa > 25) cls = 'great';
     } else if ((cls === 'mistake' || cls === 'blunder') && o.prevLoss >= 10 && wa >= 40) cls = 'miss';
-    return { cls, loss, same, wb, wa, end, x: BAD.has(cls) ? explain(fen, u, b, a) : null, mer: BAD.has(cls) || end ? [] : merits(fen, u) };
+    return { cls, free, loss, same, wb, wa, end, x: BAD.has(cls) ? explain(fen, u, b, a) : null, mer: BAD.has(cls) || end ? [] : merits(fen, u) };
   }
   /* Угроза стороне, которая сейчас ходит: мат в один ход или выгодное взятие */
   function menace(fen) {
@@ -81,7 +89,8 @@
       const t = LOSES.has(j.x.kind) ? tell(co, j.x, { rule: false }).what : D.line(co, 'ask', D.FAMILY[j.x.kind]);
       return `${ln(co, 'play', 'stop')} ${t}`;
     }
-    return fix([ln(co, 'play', j.cls === 'book' ? 'book' : j.cls), j.cls === 'book' || j.cls === 'inaccuracy' || j.cls === 'brill' ? '' : merit(co, j.mer)].filter(Boolean).join(' '));
+    if (j.free) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });
+    return fix([ln(co, 'play', j.cls === 'book' ? 'book' : j.cls), j.cls === 'book' || j.cls === 'inaccuracy' || j.cls === 'brill' ? '' : merit(co, j.mer).replace(/сопернику надо/, 'мне надо').replace(/заставляет соперника/, 'заставляет меня')].filter(Boolean).join(' '));
   }
   /* Что сказать после своего хода: угроза, шах, собственный промах, перевес */
   function onReply(co, fen, o) {
@@ -105,6 +114,7 @@
       if (j.cls === 'great') return D.praiseText(co, { me: desc(mv(new Chess(o.fen), o.u)), kind: 'only' });
       if (j.cls === 'best') return `${L('best')} ${merit(co, j.mer)}`.trim();
       if (j.cls === 'good') return `${L('good')} ${merit(co, j.mer)}`.trim();
+      if (j.free && !/^missed/.test(j.x.kind)) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });
       return tell(co, j.x, { rule: false }).what;
     }
     if (!BAD.has(j.cls)) { if (j.cls === 'best' || j.cls === 'great' || j.cls === 'brill') return `${L('oBest')} ${j.cls === 'best' ? merit(co, j.mer) : ''}`.trim(); return L('oGood'); }

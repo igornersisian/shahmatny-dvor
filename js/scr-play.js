@@ -15,8 +15,9 @@
   };
   U.resume = () => {
     const c = S().cur; if (!c) return; G = setup(c); G.color = c.color; G.hints = c.hints; G.backs = c.backs; for (const u of c.moves) push(D.mv(G.chess, u)); if (live()) S().coach = c.coach || S().coach;
-    U.go('play'); if (live()) talk(D.playLine_(S().coach, 'play', 'quiet')); else botSay('mid'); if (G.chess.turn() !== G.color) reply(); else warm();
+    U.go('play'); if (live()) talk(D.playLine_(S().coach, 'play', 'quiet')); else botSay('mid'); if (G.chess.turn() !== G.color) reply(); else { warm(); if (live()) seed(); }
   };
+  const seed = () => { const g = G, t = U.token, k = G.fens.length - 1; U.engine().then(() => flush(G.an[k])).then(a => { if (g === G && !stale(t) && G.fens.length - 1 === k) bar(a, k); }).catch(() => {}); }; // шкала сразу после возвращения к партии
   const push = m => { G.moves.push(D.uci(m)); G.sans.push(m.san); G.caps.push(m.captured ? D.other(m.color) + m.captured : ''); G.fens.push(G.chess.fen()); };
   const keep = () => { S().cur = G.over || !G.moves.length ? null : { mode: G.mode, bot: G.id, coach: G.coach, lvl: G.lvl, color: G.color, moves: G.moves, hints: G.hints, backs: G.backs }; D.save(); };
   const myTurn = () => !G.over && !G.wait && !G.busy && G.view == null && G.chess.turn() === G.color;
@@ -98,7 +99,7 @@
       G.wait = true; G.j = j; D.play('bad'); show(); talk([D.onMove(co, j), COACHES[co].v.play.again], 'shocked', '', j.cls);
       if (D.LOSES.has(j.x.kind) && j.x.replyPv[0]) U.board.marks({}, [[j.x.replyPv[0], 'bad']]); return;
     }
-    G.fb = { t: D.onMove(co, j), cls: j.cls }; show(); talk(G.fb.t, G.mood, '', j.cls); await U.wait(650); if (!stale(t) && G.moves.length === i + 1) reply(m);
+    G.fb = { t: D.onMove(co, j), cls: j.cls }; show(); talk(G.fb.t, G.mood, '', j.cls); await U.wait(450); if (!stale(t) && G.moves.length === i + 1) reply(m);
   }
   function bar(a, i) { if (!a || !a.lines.length) return; const w = G.fens[i].split(' ')[1], p = D.winp(a.lines[0]); G.ev = [w === 'w' ? p : 100 - p, a.lines[0], w]; if (S().live.bar) U.ebar(...G.ev); }
   /* После ответа коуча: угроза, промах, шах или просто «твой ход» */

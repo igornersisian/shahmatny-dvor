@@ -90,5 +90,5 @@
     const head = c.getHeaders ? c.getHeaders() : {};
     return { ...fromMoves(h.map(uci), head.FEN || null), head };
   }
-  Object.assign(D, { grade, curve, accuracy, moments, bestPraise, tryMove, fromMoves, fromPgn, terminal, cls });
+  Object.assign(D, { val, grade, curve, accuracy, moments, bestPraise, tryMove, fromMoves, fromPgn, terminal, cls });
 })(globalThis.D);
