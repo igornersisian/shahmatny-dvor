@@ -36,7 +36,7 @@
   const evalAt = p => { const a = R.a[p]; U.ebar(R.curve[p], a && a.lines[0], R.fens[p].split(' ')[1]); };
   function graph(i) {
     const c = R.curve, n = c.length - 1 || 1, W = 320, H = 72, x = k => k / n * W, y = v => H - v / 100 * H, pts = c.map((v, k) => `${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
-    return `<button type="button" class="graph${i != null ? ' walk' : ''}" data-act="graph" aria-label="График партии. Нажми, чтобы перейти к ходу"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect class="gb" width="${W}" height="${H}"/><path class="gw" d="M0 ${H}L${pts}L${W} ${H}z"/><path class="gm" d="M0 ${H / 2}H${W}"/>${i != null ? `<path class="gc" d="M${x(i).toFixed(1)} 0V${H}"/>` : ''}</svg>${R.keys.filter(k => R.j[k].cls !== 'book').map(k => `<i class="gd k-${R.j[k].cls}" style="left:${(k + 1) / n * 100}%;top:${100 - c[k + 1]}%"></i>`).join('')}</button>`;
+    return `<button type="button" class="graph${i != null ? ' walk' : ''}" data-act="graph" aria-label="График партии. Нажми, чтобы перейти к ходу"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect class="gb" width="${W}" height="${H}"/><path class="gw" d="M0 ${H}L${pts}L${W} ${H}z"/><path class="gm" d="M0 ${H / 2}H${W}"/>${i != null ? `<path class="gc" d="M${x(i).toFixed(1)} 0V${H}"/>` : ''}</svg>${R.keys.filter(k => R.j[k].cls !== 'book').map(k => `<i class="gd k-${R.j[k].cls}" style="left:clamp(6px,${(k + 1) / n * 100}%,calc(100% - 6px));top:clamp(6px,${100 - c[k + 1]}%,calc(100% - 6px))"></i>`).join('')}</button>`;
   }
 
   /* ---------- Итог ---------- */
@@ -75,7 +75,7 @@
   /* ---------- Найти ход получше ---------- */
   const sanOf = (fen, u) => mv(new Chess(fen), u).san;
   function ask(m, from) {
-    U.token++; X = { m, from, st: 'ask' }; const b = U.board, co = S().coach; b.set(m.fen); b.allow(m.fen.split(' ')[1]);
+    U.token++; X = { m, from, st: 'ask' }; const b = U.board, co = S().coach; b.set(m.fen); b.allow(m.fen.split(' ')[1]); if (from !== 'train' && R && m.i != null) evalAt(m.i);
     panel([from === 'train' ? line('train', 'ask') : line('ask', D.FAMILY[m.x.kind])], '', `<p class="was">В партии было ${D.sanRu(sanOf(m.fen, m.u))}</p>`);
   }
   function panel(t, mood, extra = '', badge = '') {
@@ -85,7 +85,7 @@
   async function tryIt(u) {
     if (!X || X.st !== 'ask') return; const { m } = X, t = ++U.token, b = U.board, co = S().coach; b.allow(null); const c = new Chess(m.fen), q = mv(c, u); b.set(c.fen(), { last: u }); const s = D.soundOf(q); if (s) D.play(s);
     let r; try { r = await D.tryMove(m.fen, u, m.b, await U.engine()); } catch (e) { return right(U.say(U.ENGERR, 'shocked')); } if (stale(t)) return;
-    if (r.ok) { D.play('good'); m.done = m.done || 'ok'; b.marks({}, [], { [u.slice(2, 4)]: r.best ? 'best' : 'good' }); return solved([line(r.best ? 'hit' : 'near'), r.best ? '' : `Движок выбрал бы ${say(m.x.best)}, но разница мала.`]); }
+    if (r.ok) { D.play('good'); m.done = m.done || 'ok'; m.got = r.best ? 'best' : 'good'; b.marks({}, [], { [u.slice(2, 4)]: r.best ? 'best' : 'good' }); return solved([line(r.best ? 'hit' : 'near'), r.best ? '' : `Движок выбрал бы другое: ${say(m.x.best)}. Но разница мала.`]); }
     D.play('bad'); const why = D.LOSES.has(r.x.kind) ? D.tell(co, r.x, { rule: false }).what : '', same = u === m.u;
     b.marks({}, why && r.x.replyPv[0] ? [[r.x.replyPv[0], 'bad']] : [], { [u.slice(2, 4)]: r.close ? 'inaccuracy' : 'mistake' }); panel([same ? (co === 'zahar' ? 'Так и было в партии.' : 'Это вы уже пробовали.') : line(r.close ? 'close' : 'miss_'), why], 'shocked');
     await U.wait(why ? 2600 : 1300); if (stale(t)) return; b.set(m.fen); b.allow(m.fen.split(' ')[1]);
@@ -94,7 +94,7 @@
     const { m, from } = X, co = S().coach; X.st = 'told'; X.lead = lead; if (m.done === 'ok') { const e = S().errs.find(x => x.fen === m.fen); if (e) e.ok = 1; D.save(); }
     else U.board.set(m.fen, { arrows: [[m.x.bestPv[0], 'good']] }); U.board.allow(null);
     const tx = m['w' + co] = m['w' + co] || D.tell(co, m.x);
-    right(`${from === 'train' ? `<p class="step">Осталось: ${D.due().length}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'happy' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', 'Дальше', 'main') + btn('stopx', 'К ходу')}</div>`);
+    right(`${from === 'train' ? `<p class="step">Осталось: ${D.due().length}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'happy' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', 'Дальше', 'main') + btn('stopx', 'К ходу')}</div>`);
   }
 
   /* ---------- Работа над ошибками ---------- */

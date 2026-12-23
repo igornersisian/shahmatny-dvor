@@ -30,7 +30,7 @@ button,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:ma
 @media (hover:hover){.btn:hover{filter:brightness(.96)}.round:hover,.tool:not(:disabled,.hot):hover,.mv:hover{background:var(--card)}.bc:hover,.tile:hover{transform:translateY(-2px)}}
 .mug{display:block;flex:none;width:56px;height:56px;border:0;padding:0;border-radius:17px;overflow:hidden;background:none}.mug.sm{width:42px;height:42px;border-radius:13px}.mug.big{width:92px;height:92px;border-radius:26px}.mug.huge{width:112px;height:112px;border-radius:30px}
 .face{display:block;width:100%;height:100%}
-.acts{display:flex;gap:8px}.acts .btn{flex:1 1 auto}.acts:not(.big) .btn{font-size:15px;padding:8px 10px;gap:6px}.acts.big .btn{flex-basis:0}.acts+.acts{margin-top:8px}
+.acts{display:flex;gap:8px}.acts .btn{flex:1 1 auto}.acts:not(.big) .btn{font-size:14.5px;padding:8px;gap:6px}.wide .acts+.moves{margin-top:10px}.acts.big .btn{flex-basis:0}.acts+.acts{margin-top:8px}
 .stars{display:inline-flex;gap:1px;flex:none}.star{width:19px;height:19px;flex:none;fill:var(--line);stroke:none}.star.on{fill:var(--yel);stroke:#a87400;stroke-width:1.2}
 .got{display:flex;gap:6px;align-items:center;font-weight:600}
 .err{color:var(--bad);font-weight:600}:root[data-theme=dark] .err{color:#ff8b8f}
@@ -132,7 +132,7 @@ textarea{width:100%;padding:12px;border:1.5px solid var(--mut);border-radius:14p
 @media (min-width:1000px){.scene{height:270px}.tiles{grid-template-columns:1.15fr 1.15fr 1fr 1fr}}
 /* широкая раскладка: доска слева, ходы и кнопки справа одной высоты с доской */
 .wide .table{grid-template-columns:auto minmax(290px,400px);gap:24px;padding:0 16px 14px}.wide .left{margin:0}
-.wide .right{height:var(--h);padding:0;overflow-y:auto}.wide .right>*{flex:none}.wide #panel{margin-top:auto}.wide .strip{padding:0 2px}
+.wide .right{height:var(--h);padding:0;overflow-y:auto;overflow-x:hidden}.wide .right>*{flex:none}.wide #panel{margin-top:auto}.wide .strip{padding:0 2px}
 .wide .sqs{border-radius:8px}
 .wide .right>.moves{flex:1 1 0}.wide .moves{min-height:88px;display:grid;grid-template-columns:36px 1fr 1fr;align-content:start;align-items:stretch;overflow:auto;padding:6px;border-radius:14px;background:var(--card);margin-bottom:8px;scrollbar-width:thin}.wide .mv{min-height:32px}.wide .no{padding:6px 0 0 6px}.wide .empty{grid-column:1/4;padding:6px}
 @media (hover:hover){.wide .mv:not(.on):hover{background:var(--up)}}
