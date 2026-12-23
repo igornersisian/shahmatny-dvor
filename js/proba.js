@@ -1,3 +1,9 @@
+/* ?frame=360x740&...#proba: та же игра в окошке настоящего телефонного размера, браузер уже 500 точек не сужается */
+(function () {
+  const q = new URLSearchParams(location.search), f = q.get('frame'); if (!f) return; const [w, h] = f.split('x'); q.delete('frame');
+  document.body.innerHTML = ''; document.body.style.cssText = 'background:#888;margin:0'; const e = document.createElement('iframe'); e.src = location.pathname + '?' + q + '#proba'; e.style.cssText = `width:${w}px;height:${h}px;border:0;display:block;margin:0 auto`; document.body.append(e);
+  throw new Error('дальше работает окошко');
+})();
 /* Проверка доски в настоящем браузере. На страницу попадает как js/proba.js и грузится только в пробном режиме:
    ?check#proba        во всех состояниях меряет место, размер и цвет каждой из 64 клеток и место фигур
    ?check&bad#proba    то же с нарочно вставленной старой ошибкой: проверка обязана её поймать
