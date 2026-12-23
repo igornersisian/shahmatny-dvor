@@ -65,7 +65,7 @@
   U.fit = () => {
     const t = $('.table'); if (!t) return; const W = root.clientWidth || innerWidth, H = globalThis.innerHeight || root.clientHeight, eb = $('.hasbar') ? 32 : 0;
     const low = H < 520 && W > H * 1.3; root.classList.toggle('low', low); // телефон на боку: полоски игроков прячем, доска важнее
-    const strips = low ? 0 : $$('.strip').length * 52, side = Math.min(W - 32 - 24 - eb - Math.max(290, Math.min(400, W * .3)), H - 60 - strips - 14), stack = Math.min(W - (W < 520 ? 0 : 32) - eb, H - 56 - strips - (t.dataset.need | 0 || 150));
+    const strips = low ? 0 : $$('.strip').length * 52, side = Math.min(W - 32 - 24 - eb - Math.max(290, Math.min(400, W * .3)), H - 60 - strips - 14), stack = Math.min(W - (W < 520 ? 0 : 32) - eb, H - 56 - strips - (t.dataset.need | 0 || 150) - 6);
     const wide = side >= (low ? 230 : 300) && side >= stack * .92, b = Math.max(256, Math.min(840, wide ? side : Math.max(stack, Math.min(W - eb, 300))));
     root.classList.toggle('wide', wide); const q = Math.floor(b / 8) * 8; root.style.setProperty('--b', q + 'px'); root.style.setProperty('--h', q + strips + 'px'); root.style.setProperty('--rest', Math.max(0, H - 58 - strips - q) + 'px'); // на телефоне кнопки стоят внизу экрана и не прыгают от длины реплики
   };
