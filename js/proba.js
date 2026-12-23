@@ -104,3 +104,11 @@
     await wait(1200); words(); look('конец'); log.textContent = `СЫГРАНО ${v} итог ${G().over || 'идёт'}, полуходов ${G().moves.length}, подсказок ${hints}, ошибок ${err.length}\n${err.join('\n')}`; console.log(said.join('\n')); D.SAID = said; if (q.has('said')) { log.style.maxHeight = '95vh'; log.style.overflow = 'auto'; log.textContent += '\n' + said.join('\n'); } document.title = 'сыграно';
   })().catch(x => { log.textContent = 'СБОЙ ' + x.stack; document.title = 'сыграно'; });
 })(globalThis.D);
+/* ?sets#proba: все наборы фигур на всех досках сразу */
+(function (D) {
+  'use strict'; if (!new URLSearchParams(location.search).has('sets')) return;
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#777;overflow:auto;padding:4px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px'; document.body.append(box);
+  const css = getComputedStyle, root = document.documentElement, was = root.dataset.board;
+  for (const [id] of ['wood', 'green', 'walnut', 'dusk', 'slate', 'yard', 'brick', 'plum'].map(x => [x])) { root.dataset.board = id; const lt = css(root).getPropertyValue('--lt'), dk = css(root).getPropertyValue('--dk'); for (const set of ['', 'cburnett', 'flat', 'rhosgfx']) { const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(12,1fr)'; g.innerHTML = [...'kqrbnp'].flatMap((t, i) => ['w', 'b'].flatMap((c, j) => [`<i style="display:block;aspect-ratio:1;background:${(i + j) % 2 ? dk : lt}">${D.piece(t, c, set)}</i>`])).join('') + [...'kqrbnp'].flatMap((t, i) => ['b', 'w'].map((c, j) => `<i style="display:block;aspect-ratio:1;background:${(i + j) % 2 ? lt : dk}">${D.piece(t, c, set)}</i>`)).join(''); box.append(g); } }
+  root.dataset.board = was;
+})(globalThis.D);
