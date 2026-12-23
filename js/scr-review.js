@@ -59,7 +59,7 @@
     const rule = m ? (m['r' + co] = m['r' + co] || D.tell(co, m.x).rule) : '', bt = bad && (m ? m.x.best : desc(mv(new Chess(R.fens[i]), best)));
     const named = bt && JSON.stringify(txt).toLowerCase().includes(say(bt).toLowerCase()); // лучший ход уже назван в самой реплике
     const extra = (bad && mine && !named ? `<p class="bet">${esc(COACHES[co].v.rev.better(say(bt)))}</p>` : '') + (rule ? `<p class="rule">${esc(rule)}</p>` : '');
-    const acts = bad && mine ? `<div class="acts">${m ? btn('retry', m.done === 'ok' ? 'Исправлено' : 'Переиграть', m.done === 'ok' ? 'done' : 'teal', 'retry') : ''}${j.x && j.x.replyPv.length ? btn('line:bad', 'Что дальше', '', 'play') : ''}${btn('line:good', 'Как лучше', '', 'play')}</div>` : '';
+    const acts = bad && mine ? `<div class="acts pin">${m ? btn('retry', m.done === 'ok' ? 'Исправлено' : 'Переиграть', m.done === 'ok' ? 'done' : 'teal', 'retry') : ''}${j.x && j.x.replyPv.length ? btn('line:bad', 'Что дальше', '', 'play') : ''}${btn('line:good', 'Как лучше', '', 'play')}</div>` : '';
     draw(U.say(txt, mine && (j.cls === 'great' || j.cls === 'brill' || j.end === 'mate') ? 'happy' : bad && mine && HARD.has(j.cls) ? 'shocked' : '', extra, j ? j.cls : ''), acts);
   }
   const nextKey = () => R.keys.find(k => k + 1 > R.ply), foot = () => { const k = nextKey(), end = R.ply === R.moves.length; return `<nav class="tools">${tool('first', 'Начало', 'first', '', R.ply < 1)}${tool('prev', 'Назад', 'back', '', R.ply < 1)}${tool('nextp', 'Вперёд', 'next', '', end)}<button type="button" class="btn main" data-act="key">${k == null || end ? 'К итогу' : 'Дальше'}</button></nav>`; };

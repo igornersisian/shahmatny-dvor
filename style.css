@@ -150,3 +150,5 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:124px}@media (min
 :root:not(.wide) #panel{position:sticky;bottom:0;z-index:3;background:var(--bg)}
 :root:not(.wide) .right{width:min(100vw,max(calc(var(--b) + 26px),560px));margin:0 auto}
 :root:not(.wide) #panel .acts.big{padding-top:6px}
+/* разбор на телефоне: кнопки хода всегда на виду, над нижним рядом, текст короче */
+:root:not(.wide) .acts.pin{position:sticky;bottom:64px;z-index:3;background:var(--bg);padding:6px 0}:root:not(.wide) .right .say{font-size:15px;line-height:1.38}@media (max-height:800px){:root:not(.wide) .rule{display:none}}
