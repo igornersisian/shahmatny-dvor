@@ -69,7 +69,7 @@ aside{align-self:start}.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .bc{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;padding:12px 8px 10px;border:0;border-radius:20px;background:var(--card);text-align:center;line-height:1.2;transition:transform .15s}.bc .mug{width:76px;height:76px;border-radius:22px;margin-bottom:6px}.bc small{min-height:34px}.bc[aria-checked=true]{outline:3px solid var(--teal)}
 .elo{font:500 14px/1.2 Golos,sans-serif;opacity:.72;white-space:nowrap}.lvls small{display:block;font-size:13px;opacity:.75;font-weight:400;margin-top:2px}.bc em{position:absolute;left:8px;top:8px;min-width:26px;padding:3px 5px;border-radius:9px;background:var(--up);font:600 14px/1.2 Golos,sans-serif}
-.roster .sm{margin-top:14px}
+.roster .sm,aside>.sm{margin-top:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pick{display:grid;align-content:start;justify-items:start;gap:2px;padding:0 0 12px;border:0;border-radius:20px;overflow:hidden;text-align:left;background:var(--card)}.pick .face{height:120px;margin-bottom:8px}.pick b,.pick small{padding:0 12px}.p-zahar .face{background:#0b7a75}.p-baron .face{background:#d9c9e3}.pick[aria-checked=true]{outline:3px solid var(--teal)}
 .lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lvls button{min-height:56px;padding:6px;border:0;border-radius:13px;background:var(--card);font-size:15px;line-height:1.2}.lvls [aria-checked=true]{background:var(--teal);color:#fff;font-weight:600}
