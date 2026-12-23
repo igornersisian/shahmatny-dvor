@@ -26,6 +26,12 @@
   U.moves = n => n + ' ' + plural(n, 'ход', 'хода', 'ходов');
   /* text: строка или массив абзацев */
   U.say = (text, mood = '', extra = '', badge = '') => { const id = S().coach, said = [].concat(text).filter(Boolean).join(' '); queueMicrotask(() => D.cast(id, mood, said)); return `<div class="coach c-${S().coach}"><button type="button" class="mug" data-act="swap" aria-label="Сменить коуча" title="Сменить коуча">${D.liveFace(id)}</button><div class="say" aria-live="polite">${badge ? `<p class="lab">${D.badge(badge)}<b class="k-${badge}">${D.CLS[badge][0]}</b></p>` : ''}${[].concat(text).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}${extra}</div></div>`; };
+  /* Длинная реплика на узком телефоне: сначала чуть мельче, потом ещё, лишь бы кнопки не закрывали ходы */
+  U.tuck = () => {
+    const c = $('#talk .coach'), t = $('#right .tools'); if (!c || !t || !t.getBoundingClientRect || root.classList.contains('wide')) return; const low = t.closest('#panel') || t; c.classList.remove('t1', 't2');
+    const over = () => { let p = low.previousElementSibling; while (p && !p.getBoundingClientRect().height) p = p.previousElementSibling; return p && p.getBoundingClientRect().bottom > low.getBoundingClientRect().top + 1; };
+    for (const k of ['t1', 't2']) if (over()) c.classList.add(k); else break;
+  };
   U.line = (k, sub) => D.line(S().coach, k, sub);
 
   /* Игровой стол: доска слева, всё остальное справа (на телефоне под доской) */

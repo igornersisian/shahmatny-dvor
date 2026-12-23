@@ -71,7 +71,7 @@
       : G.over ? prev + go('torev', 'Разобрать партию', 'main') + go('again', 'Реванш') + tool('menu', 'Ещё', 'more')
       : tool('hint', (G.hint ? 'Показать' : 'Подсказка') + cost(2), 'bulb', G.hint ? 'hot' : '', !myTurn()) + tool('undo', 'Вернуть' + cost(1), 'undo', '', !can && !G.wait) + prev + (G.cut ? tool('uncut', 'Как было', 'retry', 'hot') : next) + tool('menu', 'Ещё', 'more')}</nav>`;
   }
-  const paint = x => { const e = $('#talk'); if (e) e.innerHTML = x ? U.say(...x) : ''; };
+  const paint = x => { const e = $('#talk'); if (e) e.innerHTML = x ? U.say(...x) : ''; if (x && live()) U.tuck(); };
   /* Реплика принадлежит текущей позиции: если сейчас открыт старый ход, она подождёт возвращения */
   const talk = (t, mood = '', extra = '', badge = '') => { if (!G) return; G.talk = [t, mood, extra, badge]; if (G.view == null) paint(G.talk); };
   const hush = () => { G.talk = null; paint(); };
