@@ -23,10 +23,10 @@
       R.op = op; R.g = D.grade(g, an, op.known); R.curve = D.curve(g, an);
       let k = 0; const ms = await D.moments(g, an, R.g, R.color, e, 2, 5, () => bar(70 + Math.min(26, ++k * 4))); if (stale(t) || !ms) return; R.acc = D.accuracy(R.g, R.color); R.accO = D.accuracy(R.g, D.other(R.color));
       R.deep = {}; ms.forEach(m => { R.deep[m.i] = m; m.done = null; }); R.ms = ms;
-      R.j = []; for (let i = 0; i < R.moves.length; i++) {
+      R.j = []; const met = new Set(); for (let i = 0; i < R.moves.length; i++) {
         const d = R.deep[i], f = ms.fixed[i], prev = R.g[i - 1], o = { book: op.known[i], prevLoss: prev ? prev.felt : 0, prevTo: i ? R.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(R.sans[i - 1]) };
         const j = D.judge(R.fens[i], R.moves[i], (d || f || {}).b || an[i], d ? d.a : f ? f.a : an[i + 1], d ? { ...o, book: false } : o); // проверенное глубже важнее
-        if (d) j.x = d.x; R.j.push(j); if (i % 12 === 11) await U.wait(0); if (stale(t)) return;
+        if (d) j.x = d.x; if (j.cls === 'great') { const f = R.fens[i].split(' ').slice(0, 2).join(' ') + R.moves[i]; if (met.has(f)) j.cls = 'best'; met.add(f); } R.j.push(j); // повтор той же позиции второй раз не находка if (i % 12 === 11) await U.wait(0); if (stale(t)) return;
       }
       R.keys = []; R.j.forEach((j, i) => { const mine = R.g[i].color === R.color; if (R.deep[i] || (mine && (j.cls === 'brill' || j.cls === 'great' || j.free)) || (!mine && (j.cls === 'blunder' || j.cls === 'miss')) || (op.ply > 1 && i === op.ply - 1)) R.keys.push(i); });
       R.rec.acc = R.acc; R.rec.fams = [...new Set(ms.map(m => D.FAMILY[m.x.kind]))]; R.old = S().games.findIndex(x => x.t === R.rec.t) > 0; ms.forEach(m => D.addErr(m, R.rec.bot)); D.save(); bar(100); summary();
