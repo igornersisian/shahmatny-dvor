@@ -15,8 +15,8 @@
   };
   /* Новая партия с позиции, до которой дошли в старой: из разбора и после конца партии */
   U.playAt = (o, color, start, moves) => {
-    G = setup({ ...o, start }); G.color = color; G.backs = 1; for (const u of moves) push(D.mv(G.chess, u)); if (G.chess.isGameOver()) return; if (live()) S().coach = o.coach || S().coach; keep(); U.go('play');
-    startClock(); if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); seed(); } else botSay('back'); if (G.chess.turn() !== color) reply(); else warm();
+    G = setup({ ...o, start }); G.color = color; G.backs = o.fresh ? 0 : 1; for (const u of moves) push(D.mv(G.chess, u)); if (G.chess.isGameOver()) return; if (live()) S().coach = o.coach || S().coach; keep(); U.go('play');
+    startClock(); if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); seed(); } else { if (o.fresh) D.newTalk(); botSay(o.fresh ? 'hi' : 'back'); } if (G.chess.turn() !== color) reply(); else warm();
   };
   U.resume = () => {
     const c = S().cur; if (!c) return; G = setup(c); G.color = c.color; G.hints = c.hints; G.backs = c.backs; G.back = c.back || []; for (const u of c.moves) push(D.mv(G.chess, u)); if (live()) S().coach = c.coach || S().coach;

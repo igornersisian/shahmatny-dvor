@@ -49,13 +49,13 @@
     const z = Z, k = U.token, u = Z.p.sol[Z.k]; Z.st = 'wait'; if (txt) draw(txt, 'happy'); await U.wait(show ? 750 : 620); if (stale(k) || Z !== z) return; const m = mv(Z.c, u); Z.k++; U.board.set(Z.c.fen(), { last: u }); const s = D.soundOf(m); if (s) D.play(s); if (show) return; Z.st = 'play'; U.board.allow(Z.side); tools(); base();
   }
   /* Почему решение работает. Мат: весь путь словами. Выигрыш: причина первого хода, если она видна, и что в итоге */
-  const SOFT = new Set(['center', 'develop', 'check', 'plan', 'save', 'guard', 'space', 'tempo']);
+  const SOFT = new Set(['center', 'develop', 'check', 'plan', 'save', 'guard', 'space', 'tempo', 'dbl', 'opens', 'hitpawn', 'pawntrade', 'solid', 'step', 'centre', 'ncentre', 'route', 'makeway']);
   D.puzWhy = (co, p) => {
     const c = new Chess(p.fen); mv(c, p.opp); const f = c.fen(), th = p.t.find(x => !/^(combo|end|m\d)$/.test(x)), n = p.sol.length, line = p.sol.map(u => say(desc(mv(c, u)))), rule = th ? `${D.THEMES[th][0]}: ${D.THEMES[th][1].charAt(0).toLowerCase() + D.THEMES[th][1].slice(1)}.` : '';
     if (/^m\d/.test(p.t[0])) return { rule, txt: `${cap(line.join(', '))}.` };
-    const all = [...p.sol, ...p.cont]; p.cont.forEach(u => line.push(say(desc(mv(c, u))))); if (c.isCheckmate()) return { rule, txt: `${cap(line.join(', '))}.` };
+    const all = [...p.sol, ...p.cont]; let end = n; p.cont.forEach(u => { const m = mv(c, u); if (m.captured || m.promotion) end = line.length + 1; line.push(say(desc(m))); }); if (c.isCheckmate()) return { rule, txt: `${cap(line.join(', '))}.` };
     const r = D.run(f, all), w = D.cancel(r.took, r.gave), l = D.merits(f, all[0], all)[0], why = l && l.w >= D.WEAK && !SOFT.has(l.k) ? D.whyText(co, [l]) : '', plus = r.promo.length ? 'В итоге новый ферзь.' : r.diff >= 1 ? `В итоге плюс ${D.trade(w, 'n')}.` : '';
-    return { rule, txt: `${cap(line[0])}${why ? ': ' + why : '.'}${all.length > 1 && all.length < 7 && !(l && l.free) ? ` Дальше ${line.slice(1).join(', ')}.` : ''}${plus && !(l && l.free && all.length === 1) ? ' ' + plus : ''}`.replace('..', '.') };
+    return { rule, txt: `${cap(line[0])}${why ? ': ' + why : '.'}${end > 1 && end < 7 && !(l && l.free) ? ` Дальше ${line.slice(1, end).join(', ')}.` : ''}${plus && !(l && l.free && all.length === 1) ? ' ' + plus : ''}`.replace('..', '.') };
   };
   const reason = () => D.puzWhy(S().coach, Z.p), rule = r => r.rule ? `<p class="rule">${r.rule}</p>` : '';
   function done(c, m) {
