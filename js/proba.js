@@ -181,3 +181,18 @@
     note.textContent = (stop == null ? `${innerWidth}x${innerHeight} ${co}, ходов ${moves.length}, самое высокое облачко ${tall[1]} (ход ${tall[0]})\n` + Object.entries(seen).map(([k, o]) => `${k}: мест ${o.set.size}, сдвигов ${o.n}, до ${o.jump}`).join('\n') + `\nошибок ${bad.length}\n` + bad.slice(0, 12).join('\n') : ''); if (!note.textContent) note.remove(); document.title = 'пройдено';
   })().catch(x => { note.textContent = 'СБОЙ ' + x.stack; });
 })(globalThis.D);
+/* ?go=drill:r|open_:ital|puz|learn&theme=light&coach=baron&steps=N&wrong#proba: сразу на экран, сделать N верных ходов (wrong: сначала один неверный) и написать, что двигалось */
+(function (D) {
+  'use strict'; const q = new URLSearchParams(location.search), go = q.get('go'); if (!go || q.has('frame')) return;
+  const U = D.U, wait = ms => new Promise(r => setTimeout(r, ms));
+  setTimeout(async () => {
+    if (q.has('theme')) { D.S().theme = q.get('theme'); document.documentElement.dataset.theme = q.get('theme'); } if (q.has('coach')) D.S().coach = q.get('coach'); D.save();
+    const [v, a] = go.split(':'); if (v === 'puz') U.go('puz', a ? { theme: a } : {}); else U.go(v, a); const jumps = {}, was = {};
+    const look = () => { for (const s of ['#board', '#talk', '#panel', '#talk .bub', '.mug']) { const e = document.querySelector(s); if (!e) continue; const r = e.getBoundingClientRect(), k = Math.round(r.top) + '/' + Math.round(r.left); if (was[s] && was[s] !== k) jumps[s] = (jumps[s] || 0) + 1; was[s] = k; if (r.bottom > innerHeight + 1 || r.right > innerWidth + 1) jumps['край ' + s] = Math.round(Math.max(r.bottom - innerHeight, r.right - innerWidth)); } };
+    const st = () => v === 'puz' ? U.puz() : U.lesson(), ready = async () => { for (let i = 0; i < 100 && !['play', 'done', 'win', 'fail'].includes(st().st); i++) await wait(100); await wait(250); look(); };
+    const move = () => { const z = st(); if (v === 'puz') return z.p.sol[z.k]; if (v === 'open_') return z.u[z.k]; let b = null; for (const m of new Chess(z.fen).moves({ verbose: true })) { const c = new Chess(z.fen); c.move(m); const d = c.isCheckmate() ? -1 : m.promotion ? m.promotion === 'q' && !c.moves({ verbose: true }).some(x => x.captured) ? 0 : null : c.isStalemate() ? null : D.tb.look(c.fen()); if (d != null && (!b || d < b.d)) b = { d, u: D.uci(m) }; } return b.u; };
+    if (v === 'learn') return; await wait(1200); await ready(); if (q.has('wrong')) { const n = move(), l = new Chess(v === 'drill' ? st().fen : st().c.fen()).moves({ verbose: true }).map(D.uci).filter(u => u !== n); U.board.o.onMove(l[l.length / 2 | 0]); await wait(+q.get('wrong') || 1200); if (q.has('stay')) return; await wait(2500); await ready(); }
+    for (let i = 0; i < +(q.get('steps') || 0) && st().st === 'play'; i++) { U.board.o.onMove(move()); await wait(300); await ready(); }
+    const p = document.createElement('div'); p.id = 'golog'; p.textContent = `${st().st} ${JSON.stringify(jumps)}`; p.style.cssText = 'position:fixed;right:4px;top:4px;font:11px sans-serif;background:#000;color:#fff;padding:2px 5px;z-index:99;opacity:.8'; document.body.append(p);
+  }, 900);
+})(globalThis.D);

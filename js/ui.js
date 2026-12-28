@@ -36,7 +36,7 @@
   U.line = (k, sub) => D.line(S().coach, k, sub);
 
   /* Игровой стол: доска слева, всё остальное справа (на телефоне под доской) */
-  U.table = ({ title, sub = '', top = '', bottom = '', bar = false, acts = '' }) => `<main class="game"><header class="bar">${U.round('home', 'Во двор', 'back')}<div class="ttl"><b>${title}</b><small id="sub">${sub}</small></div>${acts}${U.mute()}${U.round('settings', 'Настройки', 'gear')}</header>
+  U.table = ({ title, sub = '', top = '', bottom = '', bar = false, acts = '', back = 'home' }) => `<main class="game"><header class="bar">${U.round(back, back === 'home' ? 'Во двор' : 'К урокам', 'back')}<div class="ttl"><b>${title}</b><small id="sub">${sub}</small></div>${acts}${U.mute()}${U.round('settings', 'Настройки', 'gear')}</header>
 <div class="table"><div class="left">${top ? `<div class="strip" id="stop">${top}</div>` : ''}<div class="brow${bar ? ' hasbar' : ''}">${bar ? '<button type="button" class="ebar" id="ebar" data-act="evtip" aria-label="Оценка позиции"><i></i><b></b></button><div class="evtip" id="evtip" aria-hidden="true"></div>' : ''}<div id="board"></div><div id="over"></div></div>${bottom ? `<div class="strip" id="sbot">${bottom}</div>` : ''}</div><div class="right" id="right"></div></div></main><div id="sheet"></div>`;
   U.mkBoard = o => { U.board = new D.Board($('#board'), { dots: () => S().dots, queen: () => S().queen, ...o }); U.fit(); return U.board; };
   /* Шкала: w от 0 до 100, доля белых. Число со знаком, как принято: плюс у белых, минус у чёрных. При наведении или нажатии рядом точное число словами */

@@ -23,11 +23,11 @@
     : { hi: 'Пройдём по ходам. Я объясняю, вы ходите. Удобно.', no: 'Нет. Здесь ходят иначе.', look: 'Подсказываю: фигура подсвечена.', mem: 'А теперь сами. Я закрою глаза. Почти.', yes: ['Верно.', 'Так.', 'Помните. Надо же.', 'Правильно.'], end: 'Урок окончен. Вы ещё здесь, это похвально.', clean: 'По памяти, без единой ошибки. Я мурлыкнул. Один раз.', slip: n => `Дошли. Ошибок: ${n}. Ещё круг, и будет чисто.` };
   U.screens.open_ = id => {
     const l = D.OPENS.find(x => x.id === id) || D.OPENS[0], c = new Chess(), sans = l.m.map(([s]) => c.move(s)), last = O && O.l === l ? O.mem : false; O = { l, u: sans.map(uci), san: sans.map(m => m.san), k: 0, bad: 0, mem: last, st: 'wait', c: new Chess() };
-    U.app.innerHTML = U.table({ title: l.n, sub: O.mem ? 'По памяти' : 'Урок с коучем' }); $('.table').dataset.need = 250; U.mkBoard({ flipped: l.c === 'b', onMove: openMove }); U.board.set(O.c.fen(), { still: true }); U.board.allow(null);
+    U.app.innerHTML = U.table({ title: l.n, sub: O.mem ? 'По памяти' : 'Урок с коучем', back: 'learn' }); $('.table').dataset.need = 250; U.mkBoard({ flipped: l.c === 'b', onMove: openMove }); U.board.set(O.c.fen(), { still: true }); U.board.allow(null);
     paintO([O.mem ? V().mem : V().hi]); stepO(true);
   };
   function paintO(text, mood = '', extra = '', badge = '') {
-    O.said = [text, mood, extra, badge]; $('#right').innerHTML = `<div id="talk">${U.say(text, mood, extra, badge)}</div><div class="moves" id="moves" aria-label="Ходы урока">${U.list(O.san.slice(0, O.k), O.k).replace(/data-act="ply:\d+"/g, 'disabled')}</div><div id="panel">${O.st === 'done' ? `<div class="acts big">${btn('omem', O.mem ? 'Ещё раз по памяти' : 'Повторить по памяти', 'main', 'retry')}${btn('oplay', 'Сыграть с соседом')}</div><div class="acts">${btn('learn', 'К урокам', '', 'back')}</div>` : `<nav class="tools">${tool('otip', 'Показать ход', 'bulb', '', O.st !== 'play')}${tool('oback', 'Сначала', 'first', '', O.k < 1)}${tool('learn', 'К урокам', 'back')}</nav>`}</div>`; U.scrollList();
+    O.said = [text, mood, extra, badge]; $('#right').innerHTML = `<div id="talk">${U.say(text, mood, extra, badge)}</div><div class="moves" id="moves" aria-label="Ходы урока">${U.list(O.san.slice(0, O.k), O.k).replace(/data-act="ply:\d+"/g, 'disabled')}</div><div id="panel">${O.st === 'done' ? `<div class="acts big">${btn('omem', O.mem ? 'Ещё раз по памяти' : 'Повторить по памяти', 'main', 'retry')}${btn('oplay', 'Сыграть с соседом')}</div><div class="acts">${btn('learn', 'К урокам', '', 'back')}</div>` : `<nav class="tools">${tool('otip', 'Показать ход', 'bulb', '', O.st !== 'play')}${tool('oback', 'Сначала', 'first', '', O.k < 1)}${tool('omem', 'По памяти', 'eye', O.mem ? 'hot' : '')}</nav>`}</div>`; U.scrollList();
   }
   const own = () => O.c.turn() === O.l.c;
   /* Чужие ходы делаются сами, перед своим коуч говорит, что и зачем */
@@ -78,7 +78,7 @@
     if (hit) return `${m.piece === 'q' ? 'Ферзь' : 'Ладья'} под боем, поэтому уходит подальше.`;
     if (m.piece === 'k') return opp ? 'Короли встали друг против друга. Теперь шах отгонит чужого к краю.' : 'Король подходит ближе: без него мата не поставить.';
     if (m.piece === 'q') return `Ферзь отнимает поля: у чужого короля осталось ходов: ${room(c)}.`;
-    if (/\+/.test(m.san)) return E.e.id === 'rr' ? 'Шах на соседней линии, вторая ладья не пускает назад.' : 'Шах сбоку: король отойдёт на линию дальше.';
+    if (/\+/.test(m.san)) return E.e.id === 'rr' ? 'Шах на соседней линии, вторая ладья не пускает назад.' : (o => o ? 'Короли друг против друга, и шах сбоку отгоняет чужого на линию дальше.' : 'Шах, и королю приходится уйти с этой линии.')(opp);
     return E.e.id === 'rr' ? 'Ладья занимает линию, и королю её не перейти.' : `Ладья на ${m.to} держит линию, король соперника её не перейдёт.`;
   }
   const W = () => S().coach === 'zahar' ? { hi: e => `${e.goal}. ${e.t[0]}`, pat: 'Пат: королю некуда ходить, а шаха нет. Это ничья. Оставляй ему хотя бы одно поле.', hang: p => `${p} остаётся рядом с чужим королём без защиты, и её заберут. Выигрывать станет нечем.`, block: 'Теперь пешку не провести: чужой король успевает встать перед ней.', late: 'Ходы вышли.', win: n => `Готово, на это ушло ${U.moves(n)}.`, exact: 'Точнее не бывает.', bestn: n => `При точной игре хватало ${n}.`, slow: ['Можно было быстрее.', 'Ход не портит, но время теряет.'], ok: ['Так.', 'Хорошо.', 'Верно.', 'Правильно.'] }
@@ -86,7 +86,7 @@
 
   U.screens.drill = id => {
     const e = D.ENDS.find(x => x.id === id) || D.ENDS[0]; E = { e };
-    U.app.innerHTML = U.table({ title: e.n, sub: `Уложись в ${U.moves(e.lim)}` }); $('.table').dataset.need = 236; U.mkBoard({ onMove: drillMove }); fresh();
+    U.app.innerHTML = U.table({ title: e.n, sub: `Не больше ${e.lim} ходов`, back: 'learn' }); $('.table').dataset.need = 236; U.mkBoard({ onMove: drillMove }); fresh();
   };
   async function fresh() {
     U.token++; const f = deal(E.e.id), d = E.e.id === 'rr' ? null : dist(f); Object.assign(E, { fen: f, d0: d, n: 0, hist: [], slip: null, told: [], st: 'play', from: f }); U.board.set(f, { still: true }); U.board.marks({}, []); U.board.allow('w'); paintE([W().hi(E.e), D.pick(S().coach, 'etip', [polite(E.e.t[1]), ''])]);
@@ -94,7 +94,7 @@
   }
   function paintE(text, mood = '', extra = '', badge = '') {
     E.said = [text, mood, extra, badge]; const left = E.e.id === 'rr' || E.st !== 'play' ? null : dist(E.fen);
-    $('#right').innerHTML = `<div class="pzh"><span>${icon('clock')}<b>${E.n}</b><small>из ${E.e.lim} ходов</small></span>${left ? `<span>${icon('target')}<small>при точной игре ещё</small><b>${full(left)}</b></span>` : ''}</div><div id="talk">${U.say(text, mood, extra, badge)}</div><div id="panel">${E.st === 'win' ? `<div class="acts big">${btn('enew', 'Новая позиция', 'main', 'play')}${btn('learn', 'К урокам')}</div>` : E.st === 'fail' ? `<div class="acts big">${btn('eback', 'Вернуть ход', 'main', 'undo')}${btn('enew', 'Новая позиция')}</div>` : `<nav class="tools">${tool('etip', 'Подсказка', 'bulb', '', E.st !== 'play')}${tool('eback', 'Вернуть', 'undo', '', !E.hist.length || E.st !== 'play')}${tool('enew', 'Другая', 'retry')}${tool('learn', 'К урокам', 'back')}</nav>`}</div>`;
+    $('#right').innerHTML = `<div class="pzh"><span>${icon('clock')}<b>${E.n}</b><small>из ${E.e.lim} ходов</small></span>${left ? `<span>${icon('target')}<small>при точной игре ещё</small><b>${full(left)}</b></span>` : ''}</div><div id="talk">${U.say(text, mood, extra, badge)}</div><div id="panel">${E.st === 'win' ? `<div class="acts big">${btn('enew', 'Новая позиция', 'main', 'play')}${btn('learn', 'К урокам')}</div>` : E.st === 'fail' ? `<div class="acts big">${btn('eback', 'Вернуть ход', 'main', 'undo')}${btn('enew', 'Новая позиция')}</div>` : `<nav class="tools">${tool('etip', 'Подсказка', 'bulb', '', E.st !== 'play')}${tool('eback', 'Вернуть', 'undo', '', !E.hist.length || E.st !== 'play')}${tool('enew', 'Другая', 'retry')}</nav>`}</div>`;
   }
   const fail = (txt, m) => { E.st = 'fail'; D.play('bad'); U.board.allow(null); if (m) U.board.marks({}, m.reply ? [[m.reply, 'bad']] : [], { [m.to]: 'blunder' }); paintE([].concat(txt), 'shocked'); };
   async function drillMove(u) {
@@ -120,5 +120,5 @@
   }
   const backE = () => { if (!E.hist.length || E.st === 'wait') return; U.token++; E.fen = E.hist.pop(); E.n = Math.max(0, E.n - 1); E.st = 'play'; U.board.marks({}, []); U.board.set(E.fen); U.board.allow('w'); paintE([polite(E.e.t[1])]); };
   U.learnSwap = () => { if (U.view === 'open_' && O) { if (O.st === 'done') endO(); else paintO(O.mem ? [V().mem] : [polite(O.l.m[Math.min(O.k, O.l.m.length - 1)][1])]); } else if (E) paintE(E.st === 'play' ? [W().hi(E.e)] : E.said[0], E.said[1], E.said[2], E.said[3]); };
-  Object.assign(U.A, { learn: () => U.go('learn'), open_: id => { O = null; U.go('open_', id); }, drill: id => U.go('drill', id), otip: () => { if (O.st === 'play') U.board.marks({}, [[O.u[O.k], 'hint']]); }, oback: () => U.go('open_', O.l.id), omem: () => { O.mem = true; U.go('open_', O.l.id); }, oplay: playO, oplay2: () => { const g = O.go; U.close(); g && g(); }, etip: hintE, eback: backE, enew: fresh });
+  Object.assign(U.A, { learn: () => U.go('learn'), open_: id => { O = null; U.go('open_', id); }, drill: id => U.go('drill', id), otip: () => { if (O.st === 'play') U.board.marks({}, [[O.u[O.k], 'hint']]); }, oback: () => U.go('open_', O.l.id), omem: () => { O.mem = O.st === 'done' || !O.mem; U.go('open_', O.l.id); }, oplay: playO, oplay2: () => { const g = O.go; U.close(); g && g(); }, etip: hintE, eback: backE, enew: fresh });
 })(globalThis.D);
