@@ -24,7 +24,7 @@
     U.app.innerHTML = `<main class="home"><header class="scene">${D.yard()}${D.yard(true)}<span class="sr">${U.mute()}${round('settings', 'Настройки', 'gear')}</span></header><div class="wrap"><h1>Шахматный двор</h1>
 ${cur ? `<button type="button" class="cont" data-act="cont"><span class="mug sm">${face(o.face)}</span><span><b>Продолжить партию</b><small>${esc(o.name)}, ${U.moves(n)}${cur.tc ? ', ' + D.tc(cur.tc).name : ''}</small></span>${icon('next')}</button>` : ''}
 ${today()}
-<div class="tiles"><button type="button" class="tile t-bots" id="t-bots" data-act="bots"><span class="faces">${['bublik', 'liza', 'nyura'].map(i => `<i class="mug">${face(i)}</i>`).join('')}</span><b>Играть с соседями</b><small>12 соперников, звёзд ${got} из 36</small></button>
+<div class="tiles"><button type="button" class="tile t-bots" id="t-bots" data-act="bots"><span class="faces">${['bublik', 'liza', 'nyura'].map(i => `<i class="mug">${face(i)}</i>`).join('')}</span><b>Играть с соседями</b><small>12 соперников, звёзд&nbsp;${got} из 36</small></button>
 <button type="button" class="tile t-coach" id="t-coach" data-act="coachset"><span class="faces">${['zahar', 'baron'].map(i => `<i class="mug">${face(i, 'happy')}</i>`).join('')}</span><b>Играть с коучем</b><small>Подсказывает и останавливает на ошибке</small></button></div>
 <div class="tiles rows">${row('t-puz', 'puz', 'puz', 'Задачи', z.n ? `Рейтинг ${z.r}, решено ${z.ok}` : 'Мат, вилка, жертва. Сложность подстроится')}
 ${row('t-learn', 'learn', 'cap', 'Уроки', (k => k ? `Пройдено ${k} из ${D.OPENS.length + D.ENDS.length}` : 'Дебюты и окончания с коучем')(Object.keys(S().learn).length))}
