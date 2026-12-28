@@ -28,9 +28,22 @@
         const j = D.judge(R.fens[i], R.moves[i], (d || f || {}).b || an[i], d ? d.a : f ? f.a : an[i + 1], d ? { ...o, book: false } : o); // проверенное глубже важнее
         if (d) j.x = d.x; if (j.cls === 'great') { const f = R.fens[i].split(' ').slice(0, 2).join(' ') + R.moves[i]; if (met.has(f)) j.cls = 'best'; met.add(f); } R.j.push(j); // повтор той же позиции второй раз не находка if (i % 12 === 11) await U.wait(0); if (stale(t)) return;
       }
+      R.back = await takenBack(e, t); if (stale(t)) return;
       R.keys = []; R.j.forEach((j, i) => { const mine = R.g[i].color === R.color; if (R.deep[i] || (mine && (j.cls === 'brill' || j.cls === 'great' || j.free)) || (!mine && (j.cls === 'blunder' || j.cls === 'miss')) || (op.ply > 1 && i === op.ply - 1)) R.keys.push(i); });
-      R.rec.acc = R.acc; R.rec.fams = [...new Set(ms.map(m => D.FAMILY[m.x.kind]))]; R.old = S().games.findIndex(x => x.t === R.rec.t) > 0; ms.forEach(m => D.addErr(m, R.rec.bot)); D.save(); bar(100); summary();
+      R.rec.acc = R.acc; R.rec.fams = [...new Set(ms.map(m => D.FAMILY[m.x.kind]))]; R.old = S().games.findIndex(x => x.t === R.rec.t) > 0; [...ms, ...R.back].forEach(m => D.addErr(m, R.rec.bot)); D.save(); bar(100); summary();
     } catch (x) { if (!stale(t)) right(U.say(U.ENGERR, 'shocked')); if (D.debug) throw x; }
+  }
+  /* Ходы, которые игрок вернул во время партии: в списке ходов их нет, а урок в них главный */
+  async function takenBack(e, t) {
+    const out = [], list = (R.rec.back || []).filter((x, k, l) => !(R.fens[x.i] === x.fen && R.moves[x.i] === x.u) && l.findIndex(y => y.fen === x.fen && y.u === x.u) === k);
+    for (const x of list) {
+      const c = new Chess(x.fen); try { mv(c, x.u); } catch (y) { continue; } const f2 = c.fen(), end = D.terminal(f2), quick = R.fens[x.i] === x.fen ? R.a[x.i] : null;
+      let b = quick || await e.analyse(x.fen, { nodes: D.NODES, multipv: 2, prio: 2 }), a = end ? null : await e.analyse(f2, { nodes: D.NODES, multipv: 1, prio: 2 }); if (stale(t)) return out; if (!b.lines.length || a && !a.lines.length) continue;
+      if (!HARD.has(D.judge(x.fen, x.u, b, a, {}).cls) || end === 'mate') continue;
+      b = await e.analyse(x.fen, { nodes: 600000, multipv: 3, prio: 2 }); a = end ? null : await e.analyse(f2, { nodes: 450000, multipv: 1, prio: 2 }); if (stale(t)) return out; if (!b.lines.length || a && !a.lines.length) continue;
+      const j = D.judge(x.fen, x.u, b, a, {}); if (HARD.has(j.cls)) out.push({ i: x.i, fen: x.fen, u: x.u, b, a, x: j.x, loss: j.loss, cls: j.cls, done: null });
+    }
+    return out.sort((p, q) => q.loss - p.loss).slice(0, 5).sort((p, q) => p.i - q.i);
   }
   const evalAt = p => { const a = R.a[p]; U.ebar(R.curve[p], a && a.lines[0], R.fens[p].split(' ')[1], D.terminal(R.fens[p]) ? 'Партия окончена' : ''); };
   function graph(i) {
@@ -42,11 +55,18 @@
   function summary() {
     R.st = 'sum'; X = null; const r = R.rec.res, key = r === 'win' ? 'win' : r === 'loss' ? 'lose' : r === 'draw' ? 'draw' : 'other', n = R.ms.length, h = D.habit(), v = COACHES[S().coach].v;
     R.hab = R.old ? null : h && !(h.f === 'better' && r === 'loss') && (h.f === 'better' ? v.better : v.habit[h.f](h.n)); const cnt = c => k => R.j.filter((j, i) => j.cls === k && R.g[i].color === c).length, me = cnt(R.color), op = cnt(D.other(R.color)), foe = R.rec.bot ? U.bot(R.rec.bot).short : R.rec.coach ? COACHES[R.rec.coach].name.split(' ')[R.rec.coach === 'baron' ? 1 : 0] : 'Соперник';
-    const ok = R.ms.filter(m => m.done === 'ok').length, txt = R.seen && n ? `Исправлено ${ok} из ${n}.` + (ok < n ? ' Остальное ждёт в работе над ошибками.' : '') : line('sum', key) + ' ' + (n ? COACHES[S().coach].v.found(n) : line('clean'));
+    const bk = R.back.length, sur = r === 'loss' && R.rec.how === 'resign' && gaveUp(), ok = R.ms.filter(m => m.done === 'ok').length, txt = sur ? sur + (n ? ' ' + COACHES[S().coach].v.found(n) : '') : !n && bk && !R.seen ? line('sum', key) + ' ' + line('backs')(bk) : R.seen && n ? `Исправлено ${ok} из ${n}.` + (ok < n ? ' Остальное ждёт в работе над ошибками.' : '') : line('sum', key) + ' ' + (n ? COACHES[S().coach].v.found(n) : line('clean'));
+    if (n && bk && !R.seen) R.hab = line('backs')(bk);
     U.board.set(R.fens.at(-1), { last: R.moves.at(-1) }); U.board.allow(null); R.ply = R.moves.length; evalAt(R.ply);
     right(U.say([txt, R.seen ? null : R.hab], r === 'win' ? 'laugh' : r === 'loss' ? 'sad' : '', R.star ? `<p class="got rv">${icon('check')}<span>Отметка «Разобрано» у соседа</span></p>` : '') + graph()
-      + `<div class="acts big">${btn('walk', R.seen ? 'Пройти ещё раз' : 'Смотреть разбор', 'main')}${R.rec.bot || R.rec.coach ? btn('again', 'Реванш') : btn('home', 'Во двор')}</div>`
+      + `<div class="acts big">${btn('walk', R.seen ? 'Пройти ещё раз' : 'Смотреть разбор', 'main')}${R.rec.bot || R.rec.coach ? btn('again', 'Реванш') : btn('home', 'Во двор')}</div>${bk ? `<div class="acts">${btn('backs', `Повторить возвращённые ходы: ${bk}`, '', 'retry')}</div>` : ''}`
       + `<table class="tally"><thead><tr><th></th><th>Ты</th><th></th><th>${esc(foe)}</th></tr></thead><tbody><tr class="ac"><td>Точность</td><td><b>${R.acc == null ? '' : R.acc + '%'}</b></td><td></td><td><b>${R.accO == null ? '' : R.accO + '%'}</b></td></tr>${ORDER.map(k => [k, me(k), op(k)]).filter(x => x[1] || x[2] || HARD.has(x[0]) || SHOW.has(x[0])).map(([k, a, b]) => `<tr><td><button type="button" class="tq" data-tip="${esc(D.CLSTIP[k])}" aria-label="${D.CLS[k][0]}. ${esc(D.CLSTIP[k])}">${D.CLS[k][0]}</button></td><td>${a}</td><td>${D.badge(k)}</td><td>${b}</td></tr>`).join('')}</tbody></table>`);
+  }
+
+  /* Партия сдана, а позиция была не хуже: об этом надо сказать первым делом */
+  function gaveUp() {
+    const a = R.a.at(-1), c = R.curve.at(-1), w = R.color === 'w' ? c : 100 - c; if (!a || w < 45) return ''; const s = (R.fens.at(-1).split(' ')[1] === R.color ? 1 : -1), l = a.lines[0], v = l.mate != null ? `мат за ${U.moves(Math.abs(l.mate))}` : '+' + (Math.abs(l.cp) / 100).toFixed(1), z = S().coach === 'zahar';
+    return w >= 70 && (l.mate != null ? l.mate : l.cp) * s > 0 ? (z ? `Партия сдана, а перевес был твой: ${v}. Такое надо доигрывать.` : `Партия сдана с перевесом ${v}. Вашим перевесом. Я перечитал дважды.`) : z ? 'Партия сдана рано: позиция была примерно равная.' : 'Сдаваться было рано, силы были равны. Я бы ещё пошипел.';
   }
 
   /* ---------- Ход за ходом ---------- */
@@ -66,7 +86,8 @@
     const rule = m ? (m['r' + co] = m['r' + co] || D.tell(co, m.x).rule) : '', bt = bad && (m ? m.x.best : desc(mv(new Chess(R.fens[i]), best)));
     const named = bt && JSON.stringify(txt).toLowerCase().includes(say(bt).toLowerCase()); // лучший ход уже назван в самой реплике
     const extra = (bad && mine && !named ? `<p class="bet">${esc(COACHES[co].v.rev.better(say(bt)))}</p>` : '') + (rule ? `<p class="rule">${esc(rule)}</p>` : '');
-    return { txt, extra };
+    const bk = p ? R.back.find(x => x.i === i && x.fen === R.fens[i]) : null; // тут сначала был другой ход
+    return { txt, extra: extra + (bk ? `<p class="was">Сначала здесь был ${D.sanRu(sanOf(bk.fen, bk.u))}, ${D.CLS[bk.cls][0].toLowerCase()}. ${co === 'zahar' ? 'Хорошо, что вернули.' : 'Вернули вовремя.'}</p>` : '') };
   }
   /* Место под реплику одно на весь разбор: по самой длинной фразе партии и одним размером букв. Тогда при листании не двигается ни портрет, ни облачко, ни список ходов */
   const SIZES = ['', 't1', 't2'];
@@ -95,12 +116,12 @@
   /* ---------- Найти ход получше ---------- */
   const sanOf = (fen, u) => mv(new Chess(fen), u).san;
   function ask(m, from) {
-    U.token++; X = { m, from, st: 'ask' }; const b = U.board, co = S().coach; b.set(m.fen); b.allow(m.fen.split(' ')[1]); if (from !== 'train' && R && m.i != null) evalAt(m.i);
-    panel([from === 'train' ? line('train', 'ask') : line('ask', D.FAMILY[m.x.kind])], '', `<p class="was">В партии было ${D.sanRu(sanOf(m.fen, m.u))}</p>`);
+    U.token++; X = { m, from, st: 'ask' }; const b = U.board, co = S().coach; b.set(m.fen); b.allow(m.fen.split(' ')[1]); if (from !== 'train' && R && m.i != null && R.fens[m.i] === m.fen) evalAt(m.i);
+    panel([from === 'train' ? line('train', 'ask') : line('ask', D.FAMILY[m.x.kind])], '', `<p class="was">${from === 'back' ? 'Возвращённый ход:' : 'В партии было'} ${D.sanRu(sanOf(m.fen, m.u))}</p>`);
   }
   function panel(t, mood, extra = '', badge = '') {
     const tr = X.from === 'train', head = tr ? `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>` : '';
-    right(`${head}<div id="talk">${U.say(t, mood, extra, badge)}</div><div class="acts">${btn('tip', 'Подсказка', 'teal', 'bulb')}${btn('reveal', 'Показать ответ', '', 'eye')}</div>${tr ? '' : `<div class="acts">${btn('stopx', 'Назад к разбору', '', 'back')}</div>`}`);
+    right(`${head}<div id="talk">${U.say(t, mood, extra, badge)}</div><div class="acts">${btn('tip', 'Подсказка', 'teal', 'bulb')}${btn('reveal', 'Показать ответ', '', 'eye')}</div>${tr ? '' : `<div class="acts">${btn('stopx', X.from === 'back' ? 'К итогу' : 'Назад к разбору', '', 'back')}</div>`}`);
   }
   async function tryIt(u) {
     if (!X || X.st !== 'ask') return; const { m } = X, t = ++U.token, b = U.board, co = S().coach; b.allow(null); const c = new Chess(m.fen), q = mv(c, u); b.set(c.fen(), { last: u }); const s = D.soundOf(q); if (s) D.play(s);
@@ -114,7 +135,7 @@
     const { m, from } = X, co = S().coach; X.st = 'told'; X.lead = lead; if (m.done === 'ok') { const e = S().errs.find(x => x.fen === m.fen); if (e) e.ok = 1; D.save(); }
     else U.board.set(m.fen, { arrows: [[m.x.bestPv[0], 'good']] }); U.board.allow(null);
     const tx = m['w' + co] = m['w' + co] || D.tell(co, m.x);
-    right(`${from === 'train' ? `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'proud' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', 'Дальше', 'main') + btn('stopx', 'К ходу')}</div>`);
+    right(`${from === 'train' ? `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>` : ''}<div id="talk">${U.say([...lead, (m.done === 'ok' ? from === 'back' ? 'А вот чем был плох возвращённый ход. ' : 'А вот что было в партии. ' : '') + tx.what], m.done === 'ok' ? 'proud' : '', `<p class="rule">${esc(tx.rule)}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('home', 'Во двор') : btn('nextx', from === 'back' && !R.bq.length ? 'К итогу' : 'Дальше', 'main') + (from === 'back' ? '' : btn('stopx', 'К ходу'))}</div>`);
   }
 
   /* ---------- Работа над ошибками ---------- */
@@ -133,6 +154,6 @@
     key: () => { const k = nextKey(); if (k == null || R.ply === R.moves.length) finale(); else { show(k + 1); D.play('move'); } }, playhere: () => { if (!R || !R.j || R.ply >= R.moves.length && D.terminal(R.fens[R.ply])) return; const r = R.rec, had = S().cur; const go = () => U.playAt(r.bot ? { mode: 'bot', bot: r.bot, tc: r.tc, ck: (r.ck || []).slice(0, R.ply) } : { mode: 'coach', coach: r.coach || S().coach, lvl: S().live.lvl }, R.color, r.start || null, R.moves.slice(0, R.ply)); if (had && had.moves.length > 1) { R.go = go; U.sheet(`<h2>Начать отсюда?</h2><p>Незаконченная партия пропадёт.</p><div class="acts big">${btn('playhere2', 'Играть отсюда', 'main')}${btn('close', 'Отмена')}</div>`); } else go(); }, playhere2: () => { const g = R && R.go; U.close(); if (g) g(); }, retry: () => { const m = R.deep[R.ply - 1]; if (m) ask(m, 'review'); }, line: k => playLine(k === 'good'),
     graph: (e, b) => { if (!R || !R.j) return; const r = b.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * R.moves.length)); },
     tip: () => { if (!X || X.st !== 'ask') return; panel([D.tip(S().coach, X.m.x)], ''); U.board.marks({ [X.m.x.best.from]: 'hint' }, []); },
-    reveal: () => { if (!X) return; U.token++; X.m.done = X.m.done || 'seen'; if (X.from === 'train') skip++; solved([]); }, stopx: () => show(R.ply), nextx: () => { U.token++; if (X.from === 'train') return trainNext(); X = null; U.A.key(); }
+    reveal: () => { if (!X) return; U.token++; X.m.done = X.m.done || 'seen'; if (X.from === 'train') skip++; solved([]); }, stopx: () => { if (X && X.from === 'back') { U.token++; X = null; summary(); } else show(R.ply); }, backs: () => { if (!R || !R.back.length) return; R.bq = R.back.slice(); ask(R.bq.shift(), 'back'); }, nextx: () => { U.token++; if (X.from === 'train') return trainNext(); if (X.from === 'back') { const m = R.bq.shift(); if (m) return ask(m, 'back'); X = null; return summary(); } X = null; U.A.key(); }
   });
 })(globalThis.D);

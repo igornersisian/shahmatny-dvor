@@ -101,6 +101,7 @@
     const m = q.moves({ verbose: true }).find(x => /#/.test(x.san)); if (m) return { k: 'mate', u: D.uci(m), m: desc(m) };
     const l = loot(f).filter(x => x.gain >= 2)[0]; return l ? { k: 'take', u: l.from + l.sq, type: l.type, sq: l.sq, gain: l.gain } : null;
   }
+  const CALM = new Set(['drift', 'race', 'lost_castle']); // материал цел, дело в самой позиции
   const LOSES = new Set(['allow_mate1', 'allow_mate', 'moved_into', 'ignored_threat', 'undefended', 'opened_line', 'hanging', 'fork', 'check_then', 'lose_soon', 'promo', 'stalemate', 'draw']);
 
   /* Слова коуча о ходе игрока прямо в партии */
@@ -111,13 +112,14 @@
     return opened[k] = `${name}. ${i.idea}${i.risk ? ' ' + (co === 'zahar' ? 'Только помни: ' : 'Но учтите: ') + low : ''}`;
   }
   /* op: { name, fresh }, если этим ходом дебют получил новое имя */
-  function onMove(co, j, op) {
+  function onMove(co, j, op, o = {}) {
     if (j.cls === 'book') return op && op.fresh ? openSay(co, op.name, j.mer) : `${op && op.changed ? op.name + '. ' : ''}${merit(co, j.mer) || ln(co, 'play', 'book')}`;
     if (j.cls === 'mistake' || j.cls === 'blunder' || j.cls === 'miss') {
-      const t = LOSES.has(j.x.kind) ? tell(co, j.x, { rule: false }).what : D.line(co, 'ask', D.FAMILY[j.x.kind]);
+      const t = LOSES.has(j.x.kind) ? tell(co, j.x, { rule: false }).what : (w => w ? `${w} ${co === 'zahar' ? 'Поищи ход получше.' : 'Есть ход получше. Ищите.'}` : D.line(co, 'ask', D.FAMILY[j.x.kind]))(CALM.has(j.x.kind) && o.fen ? D.whyNot(co, j, o.fen, o.u, { hide: true }) : '');
       return `${ln(co, 'play', 'stop')} ${t}`;
     }
-    if (j.free) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });
+    if (j.free && !/_mate/.test(j.x.kind)) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });
+    if (j.cls === 'inaccuracy' && o.fen) return CALM.has(j.x.kind) ? D.whyNot(co, j, o.fen, o.u) : tell(co, j.x, { rule: false }).what;
     return fix([ln(co, 'play', j.cls), j.cls === 'inaccuracy' || j.cls === 'brill' ? '' : merit(co, j.mer)].filter(Boolean).join(' '));
   }
   /* Что сказать после своего хода: угроза, шах, собственный промах, перевес */
@@ -144,11 +146,12 @@
       if (j.cls === 'best') return `${L('best')} ${merit(co, j.mer)}`.trim();
       if (j.cls === 'fine') return `${L('fine')} ${merit(co, j.mer)}`.trim();
       if (j.cls === 'good') return `${L('good')} ${merit(co, j.mer)}`.trim();
-      if (j.free && !/^missed/.test(j.x.kind)) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });
+      if (j.free && !/^missed|_mate/.test(j.x.kind)) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });
+      if (j.cls === 'inaccuracy' && CALM.has(j.x.kind)) return D.whyNot(co, j, o.fen, o.u);
       return tell(co, j.x, { rule: false }).what;
     }
     if (!BAD.has(j.cls)) { if (j.cls === 'best' || j.cls === 'great' || j.cls === 'brill') return `${L('oBest')} ${j.cls === 'best' && !o.self ? merit(co, j.mer) : ''}`.trim(); return L(j.cls === 'fine' ? 'oFine' : 'oGood'); }
-    const x = j.x; if (j.cls === 'inaccuracy') return L('oInac');
+    const x = j.x; if (j.cls === 'inaccuracy') { return `${L('oInac')} ${x.best && x.best.san !== x.me.san ? `Сильнее было ${say(x.best)}.` : ''}`.trim(); }
     const n = x.n && x.n + ' ' + plural(x.n, 'ход', 'хода', 'ходов');
     if (x.kind === 'allow_mate1') return `${L('oBad')} ${cap(say(x.reply))}.`;
     if (x.kind === 'allow_mate') return `${L('oBad')} ${cap(say(x.reply))}, и мат не позже чем через ${n}.`;
