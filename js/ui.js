@@ -80,9 +80,10 @@
 
   /* ---------- Окна ---------- */
   let back = null;
-  U.sheet = (html, cls = '') => { back = document.activeElement; $('#sheet').innerHTML = `<div class="veil" data-act="close"></div><div class="sheet ${cls}" role="dialog" aria-modal="true">${U.round('close', 'Закрыть', 'close')}${html}</div>`; const f = $('.sheet textarea, .sheet .main'); f && f.focus({ preventScroll: true }); };
-  U.close = () => { const s = $('#sheet'); if (s) s.innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; };
-  U.go = (name, arg) => { U.token++; U.view = name; if (U.board) U.board.cancel(); U.board = null; root.classList.remove('wide'); U.screens[name](arg); app.dataset.view = name; globalThis.scrollTo && scrollTo(0, 0); };
+  U.sheet = (html, cls = '') => { back = document.activeElement; $('#sheet').innerHTML = `<div class="veil" data-act="close"></div><div class="sheet ${cls}" role="dialog" aria-modal="true">${U.round('close', 'Закрыть', 'close')}${html}</div>`; const f = $('.sheet textarea, .sheet .main'); f && f.focus({ preventScroll: true }); U.sync(); };
+  U.close = () => { const s = $('#sheet'); if (s) s.innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; U.sync(); };
+  const seen = {}; // из урока возвращаемся на то же место списка
+  U.go = (name, arg) => { const y = U.up(U.view || 'home') === name ? seen[name] || 0 : 0; if (U.view) seen[U.view] = globalThis.scrollY || 0; U.token++; U.view = name; if (U.board) U.board.cancel(); U.board = null; root.classList.remove('wide'); U.screens[name](arg); app.dataset.view = name; globalThis.scrollTo && scrollTo(0, y); U.sync(); };
 
   /* ---------- Настройки ---------- */
   const THEMES = [['wood', 'Дерево'], ['green', 'Турнир'], ['walnut', 'Орех'], ['dusk', 'Вечер'], ['slate', 'Графит'], ['yard', 'Двор'], ['brick', 'Кирпич'], ['plum', 'Сирень']];
@@ -117,5 +118,5 @@
   });
   let tipT; U.A.evtip = () => { const t = $('#evtip'); clearTimeout(tipT); t.classList.toggle('on'); tipT = setTimeout(() => t.classList.remove('on'), 4000); };
   U.A.flip = () => { if (U.board) { U.board.flip(); U.onFlip && U.onFlip(); } };
-  U.start = data => { D.load(data && data.S); U.theme(); U.go('home'); U.engine().catch(() => {}); };
+  U.start = data => { D.load(data && data.S); U.theme(); U.go('home'); U.nav(); U.engine().catch(() => {}); };
 })(globalThis.D);

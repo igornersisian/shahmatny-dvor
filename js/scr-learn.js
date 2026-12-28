@@ -104,12 +104,12 @@
     const eat = c.moves({ verbose: true }).find(q => q.captured); if (eat && (E.e.id !== 'rr')) return fail(m.promotion ? 'Новый ферзь стоит под боем, и его сразу заберут. Сначала подведи короля.' : W().hang({ q: 'Фигура', r: 'Ладья', p: 'Пешка' }[eat.captured]), { to: m.to, reply: uci(eat) });
     let note = '', lag = 0;
     if (E.e.id === 'rr') { if (eat) return fail(W().hang('Ладья'), { to: m.to, reply: uci(eat) }); }
-    else { const b = best(f), d = dist(g); if (d == null) return fail(W().block, { to: m.to }); lag = d - b.d; if (lag >= 4) { note = `${D.pick(S().coach, 'eslow', W().slow)} Точнее ${say(desc(mv(new Chess(f), b.u)))}. ${polite(why(f, b.u))}`; if (!E.slip || lag > E.slip.lag) E.slip = { lag, n: E.n, san: m.san, note: `${say(desc(mv(new Chess(f), b.u)))}` }; } }
+    else { const b = best(f), d = dist(g); if (d == null) return fail(W().block, { to: m.to }); lag = d - b.d; if (lag >= 4) { note = `${D.pick(S().coach, 'eslow', W().slow)} Точнее так: ${say(desc(mv(new Chess(f), b.u)))}. ${polite(why(f, b.u))}`; if (!E.slip || lag > E.slip.lag) E.slip = { lag, n: E.n, san: m.san, note: `${say(desc(mv(new Chess(f), b.u)))}` }; } }
     E.st = 'wait'; let r; if (E.e.id === 'rr') { const l = await engine(g, 200000).catch(() => null); r = l ? l.pv[0] : uci(c.moves({ verbose: true })[0]); } else r = defend(g); await U.wait(420); if (stale(t) || E !== x) return;
     const q = mv(c, r), s2 = D.soundOf(q); E.fen = c.fen(); U.board.set(E.fen, { last: r }); if (s2) D.play(s2);
     if (E.n >= E.e.lim) return fail([W().late, over()]); E.st = 'play'; U.board.allow('w'); const y = polite(why(f, u)), again = E.told && E.told.includes(y); E.told = [y, ...(E.told || [])].slice(0, 3); paintE([note || `${D.pick(S().coach, 'eok', W().ok)} ${again ? '' : y}`.trim()], note ? 'think' : '');
   }
-  const over = () => E.slip ? `Больше всего времени ушло на ${E.slip.n}-м ходу: ${D.sanRu(E.slip.san)}. Точнее ${E.slip.note}.` : polite(E.e.t[1]);
+  const over = () => E.slip ? `Больше всего времени ушло на ${E.slip.n}-м ходу: ${D.sanRu(E.slip.san)}. Точнее так: ${E.slip.note}.` : polite(E.e.t[1]);
   function win(m) {
     const n = E.n, id = E.e.id, b = E.d0 != null ? full(E.d0) : null, rec = done(id); E.st = 'win'; U.board.allow(null); U.board.marks({}, [], { [m.to]: 'best' }); S().learn[id] = rec ? Math.min(rec, n) : n; D.save(); const day = D.markDay(); D.play('good');
     paintE([`${W().win(n)} ${b == null ? '' : n <= b ? W().exact : W().bestn(b)}`.trim(), E.slip && n > b + 1 ? over() : ''], 'proud', U.dayLine(day));

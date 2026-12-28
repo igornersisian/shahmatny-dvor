@@ -151,14 +151,14 @@
       return tell(co, j.x, { rule: false }).what;
     }
     if (!BAD.has(j.cls)) { if (j.cls === 'best' || j.cls === 'great' || j.cls === 'brill') return `${L('oBest')} ${j.cls === 'best' && !o.self ? merit(co, j.mer) : ''}`.trim(); return L(j.cls === 'fine' ? 'oFine' : 'oGood'); }
-    const x = j.x; if (j.cls === 'inaccuracy') { return `${L('oInac')} ${x.best && x.best.san !== x.me.san ? `Сильнее было ${say(x.best)}.` : ''}`.trim(); }
+    const x = j.x; if (j.cls === 'inaccuracy') { return `${L('oInac')} ${x.best && x.best.san !== x.me.san ? `Сильнее было так: ${say(x.best)}.` : ''}`.trim(); }
     const n = x.n && x.n + ' ' + plural(x.n, 'ход', 'хода', 'ходов');
     if (x.kind === 'allow_mate1') return `${L('oBad')} ${cap(say(x.reply))}.`;
     if (x.kind === 'allow_mate') return `${L('oBad')} ${cap(say(x.reply))}, и мат не позже чем через ${n}.`;
     if (x.kind === 'stalemate' || x.kind === 'draw') return `${L('oBad')} Партия сразу ничья.`;
     if (LOSES.has(x.kind) && x.reply && x.loss && x.loss.lost.length) return `${L('oBad')} Теперь ${say(x.reply)}, и ${him} минус ${trade(x.loss, 'n')}.`;
-    if (/^missed/.test(x.kind)) return `${L('oMiss')} Было ${say(x.best)}.`;
-    return `${L('oBad')} Сильнее было ${say(x.best)}.`;
+    if (/^missed/.test(x.kind)) return `${L('oMiss')} Было так: ${say(x.best)}.`;
+    return `${L('oBad')} Сильнее было так: ${say(x.best)}.`;
   }
   Object.assign(D, { CLS, BAD, LOSES, judge, sacrifice, menace, onMove, onReply, comment, openSay, playLine_: ln });
 })(globalThis.D);

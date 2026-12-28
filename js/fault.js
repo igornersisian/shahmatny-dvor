@@ -50,7 +50,7 @@
     narrow: f => `На ${f.sq} ${P[f.type].d} тесно: было ${cells(f.a)}, стало ${f.b}.`,
     gives: f => `Соперник отвечает: ${say(f.by)}, ${got(f.r)}.`,
     castle: 'После этого рокировки больше не будет, король остаётся в центре.',
-    best: ['Точнее', 'Сильнее было'], plain: 'Ничего плохого, но упущен ход посильнее.'
+    best: ['Точнее так:', 'Сильнее было так:'], plain: 'Ничего плохого, но упущен ход посильнее.'
   };
   const B = {
     earlyq: f => f.by ? `Ферзь вышел гулять рано: ${say(f.by)}, и на него уже шипят. А ${sleepers(f.idle)}.` : `Ферзь вышел гулять рано. ${cap(sleepers(f.idle))}, и гонять будут именно его.`,
@@ -67,14 +67,14 @@
     narrow: f => `На ${f.sq} ${P[f.type].d} тесно: было ${cells(f.a)}, стало ${f.b}. Тесно хорошо только в коробке.`,
     gives: f => `Соперник отвечает: ${say(f.by)}, ${got(f.r)}.`,
     castle: 'Рокировки больше не будет, король остаётся жить в коридоре.',
-    best: ['Точнее', 'Лучше было'], plain: 'Не ошибка. Но рядом лежал ход вкуснее.'
+    best: ['Точнее так:', 'Лучше было так:'], plain: 'Не ошибка. Но рядом лежал ход вкуснее.'
   };
   /* Полный ответ коуча на неточность: вина хода и чем лучше сильнейший. o.hide: не называть лучший ход */
   function whyNot(co, j, fen, u, o = {}) {
     const v = co === 'zahar' ? Z : B, x = j.x, f = faults(fen, u, x.replyPv)[0], a = x.kind === 'lost_castle' && !(f && f.by) ? v.castle : f ? v[f.k](f) : ''; if (o.hide) return a ? fix(a) : '';
     if (!x.best || x.best.san === x.me.san) return fix(a || v.plain);
     const m = x.merits || [], why = D.whyText(co, a ? m.slice(0, 1) : m), head = `${D.pick(co, 'wnbest', v.best)} ${say(x.best)}`;
-    return fix([a, why && a.length + why.length + head.length < 190 ? `${head}: ${why}` : head + '.'].filter(Boolean).join(' '));
+    return fix([a, why && a.length + why.length + head.length < 190 ? `${head}. ${why}` : head + '.'].filter(Boolean).join(' '));
   }
   Object.assign(D, { faults, whyNot });
 })(globalThis.D);
