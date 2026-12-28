@@ -115,7 +115,7 @@
   function onMove(co, j, op, o = {}) {
     if (j.cls === 'book') return op && op.fresh ? openSay(co, op.name, j.mer) : `${op && op.changed ? op.name + '. ' : ''}${merit(co, j.mer) || ln(co, 'play', 'book')}`;
     if (j.cls === 'mistake' || j.cls === 'blunder' || j.cls === 'miss') {
-      const t = LOSES.has(j.x.kind) ? tell(co, j.x, { rule: false }).what : (w => w ? `${w} ${co === 'zahar' ? 'Поищи ход получше.' : 'Есть ход получше. Ищите.'}` : D.line(co, 'ask', D.FAMILY[j.x.kind]))(CALM.has(j.x.kind) && o.fen ? D.whyNot(co, j, o.fen, o.u, { hide: true }) : '');
+      const t = LOSES.has(j.x.kind) ? tell(co, j.x, { rule: false }).what : (w => w ? `${w} ${co === 'zahar' ? 'Поищи ход получше.' : 'Есть ход получше. Ищите.'}` : D.line(co, 'ask', D.FAMILY[j.x.kind]))(CALM.has(j.x.kind) && o.fen ? D.whyNot(co, j, o.fen, o.u, { hide: true }) || (j.x.merits && j.x.merits[0] ? D.nudge(co, j.x.merits[0], j.x.best.piece) : '') : '');
       return `${ln(co, 'play', 'stop')} ${t}`;
     }
     if (j.free && !/_mate/.test(j.x.kind)) return COACHES[co].v.play.free({ a: P[j.free.type].a, sq: j.free.sq });

@@ -202,3 +202,22 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 .tq{position:relative;border:0;background:none;padding:3px 0;margin:0;font:inherit;color:inherit;text-align:left;cursor:help;border-bottom:1px dotted var(--mut)}
 .tq::after{content:attr(data-tip);position:absolute;z-index:9;left:0;bottom:calc(100% + 6px);width:min(270px,74vw);padding:9px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;visibility:hidden;opacity:0;transition:opacity .12s;pointer-events:none}
 .tq:hover::after,.tq:focus::after{visibility:visible;opacity:1}
+
+/* сегодня: задача дня и серия */
+.today{display:grid;gap:0;margin:0;border-radius:22px;background:var(--card);overflow:hidden}
+.daily{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px 12px 12px;border:0;background:none;text-align:left}.daily>span:nth-child(2){flex:1;display:grid;gap:1px;line-height:1.25}.daily b{font:700 17px/1.25 Unbounded,sans-serif}.daily>.ic{color:var(--teal-ink)}
+.mini8{display:grid;grid-template-columns:repeat(8,1fr);flex:none;width:104px;height:104px;border-radius:10px;overflow:hidden}.mini8 i{display:block;aspect-ratio:1}.mini8 svg{display:block;width:100%;height:100%}
+.strk{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px;padding:12px 14px;border-top:1.5px solid var(--line)}.strk .fl{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--up);color:var(--mut)}.strk.on .fl{color:#fff;background:#dd7415}.strk.on:not(.now) .fl{background:color-mix(in srgb,#dd7415 55%,var(--up))}
+.strk .st{display:grid;line-height:1.25}.strk small{color:var(--mut)}.wk{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.wk i{display:grid;justify-items:center;gap:3px;font-style:normal;font-size:12px;color:var(--mut)}.wk em{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--up)}.wk .on em{background:#dd7415;color:#fff}.wk .ic{width:14px;height:14px}.wk .now em{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--teal)}.wk .now{color:var(--ink);font-weight:600}
+.rowt{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px}.rowt>span:nth-child(2){flex:1;display:grid;min-width:0}.rowt b{font-size:16px;margin:0}.rowt>.ic{width:18px;color:var(--mut)}.tiles.rows{grid-template-columns:1fr;gap:8px}
+.dayl{display:flex;align-items:center;gap:8px;font-weight:600}.dayl .ic{width:20px;height:20px;color:#dd7415}.res .dayl{justify-content:center}
+@media (max-width:699px){.scene{height:140px}}
+@media (min-width:700px){.today{grid-template-columns:1fr 1fr}.strk{border-top:0;border-left:1.5px solid var(--line);align-content:center;padding:14px 18px}.tiles.rows{grid-template-columns:repeat(2,1fr);gap:12px}.rowt{padding:14px}.mini8{width:120px;height:120px}}
+/* задачи */
+.pzh{display:flex;align-items:center;gap:14px;padding:0 0 8px;font-size:15px}.pzh>span{display:flex;align-items:center;gap:5px}.pzh .ic{width:18px;height:18px;color:var(--mut)}.pzh b{font-variant-numeric:tabular-nums}.pzh i{font-style:normal;font-weight:600;color:var(--bad)}.pzh i.up{color:var(--teal-ink)}.pzh small{color:var(--mut)}
+.pzt{display:flex;align-items:center;gap:2px;margin-left:auto;min-height:40px;padding:0 4px 0 12px;border:0;border-radius:12px;background:var(--card);font-weight:600;font-size:14px}
+.ths{display:grid;gap:6px}.ths button{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px;border:0;border-radius:14px;background:var(--card);text-align:left}.ths button[aria-checked=true]{box-shadow:inset 0 0 0 2.5px var(--teal)}.ths span{flex:1;display:grid;line-height:1.25}.ths small{color:var(--mut)}.ths i{font-style:normal;font-size:13px;color:var(--mut);white-space:nowrap}
+
+/* уроки */
+.lss{display:grid;gap:8px;margin-top:10px}.les{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px 10px 10px;border:0;border-radius:18px;background:var(--card);text-align:left}.les .mini8{width:72px;height:72px;border-radius:8px}.les>span:nth-child(2){flex:1;display:grid;gap:1px;line-height:1.25;min-width:0}.les small{color:var(--mut)}.les>.ic{width:18px;color:var(--mut)}.les .mk{display:flex;align-items:center;gap:4px;color:var(--teal-ink);font-weight:600}.les .mk .ic{width:15px;height:15px}
+@media (min-width:700px){.lss{grid-template-columns:1fr 1fr;gap:12px}}
