@@ -54,7 +54,8 @@
     const c = new Chess(p.fen); mv(c, p.opp); const f = c.fen(), th = p.t.find(x => !/^(combo|end|m\d)$/.test(x)), n = p.sol.length, line = p.sol.map(u => say(desc(mv(c, u)))), rule = th ? `${D.THEMES[th][0]}: ${D.THEMES[th][1].charAt(0).toLowerCase() + D.THEMES[th][1].slice(1)}.` : '';
     if (/^m\d/.test(p.t[0])) return { rule, txt: `${cap(line.join(', '))}.` };
     const all = [...p.sol, ...p.cont]; let end = n; p.cont.forEach(u => { const m = mv(c, u); if (m.captured || m.promotion) end = line.length + 1; line.push(say(desc(m))); }); if (c.isCheckmate()) return { rule, txt: `${cap(line.join(', '))}.` };
-    const r = D.run(f, all), w = D.cancel(r.took, r.gave), l = D.merits(f, all[0], all)[0], why = l && l.w >= D.WEAK && !SOFT.has(l.k) ? D.whyText(co, [l]) : '', plus = r.promo.length ? 'В итоге новый ферзь.' : r.diff >= 1 ? `В итоге плюс ${D.trade(w, 'n')}.` : '';
+    const c1 = new Chess(f), t2 = (mv(c1, p.sol[0]), th === 'fork' ? D.targets(c1, p.sol[0].slice(2, 4)) : []), both = t2.length > 1 ? `под ударом сразу ${t2.slice(0, 2).map(x => D.P[x.type].n + ' ' + x.sq).join(' и ')}.` : '';
+    const r = D.run(f, all), w = D.cancel(r.took, r.gave), l = D.merits(f, all[0], all)[0], why = l && l.w >= D.WEAK && !SOFT.has(l.k) ? D.whyText(co, [l]) : both, plus = r.promo.length ? 'В итоге новый ферзь.' : r.diff >= 1 ? `В итоге плюс ${D.trade(w, 'n')}.` : '';
     return { rule, txt: `${cap(line[0])}${why ? ': ' + why : '.'}${end > 1 && end < 7 && !(l && l.free) ? ` Дальше ${line.slice(1, end).join(', ')}.` : ''}${plus && !(l && l.free && all.length === 1) ? ' ' + plus : ''}`.replace('..', '.') };
   };
   const reason = () => D.puzWhy(S().coach, Z.p), rule = r => r.rule ? `<p class="rule">${r.rule}</p>` : '';
