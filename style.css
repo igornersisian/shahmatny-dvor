@@ -221,3 +221,5 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 /* уроки */
 .lss{display:grid;gap:8px;margin-top:10px}.les{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px 10px 10px;border:0;border-radius:18px;background:var(--card);text-align:left}.les .mini8{width:72px;height:72px;border-radius:8px}.les>span:nth-child(2){flex:1;display:grid;gap:1px;line-height:1.25;min-width:0}.les small{color:var(--mut)}.les>.ic{width:18px;color:var(--mut)}.les .mk{display:flex;align-items:center;gap:4px;color:var(--teal-ink);font-weight:600}.les .mk .ic{width:15px;height:15px}
 @media (min-width:700px){.lss{grid-template-columns:1fr 1fr;gap:12px}}
+/* в уроках и задачах список ходов и кнопки стоят внизу, реплика растёт сама по себе */
+:root:not(.wide) .lesn .moves{margin-top:auto}:root:not(.wide) .lesn .moves+#panel{margin-top:0}.wide .lesn .right>#talk{min-height:210px}

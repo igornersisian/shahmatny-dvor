@@ -23,7 +23,7 @@
     : { hi: 'Пройдём по ходам. Я объясняю, вы ходите. Удобно.', no: 'Нет. Здесь ходят иначе.', look: 'Подсказываю: фигура подсвечена.', mem: 'А теперь сами. Я закрою глаза. Почти.', yes: ['Верно.', 'Так.', 'Помните. Надо же.', 'Правильно.'], end: 'Урок окончен. Вы ещё здесь, это похвально.', clean: 'По памяти, без единой ошибки. Я мурлыкнул. Один раз.', slip: n => `Дошли. Ошибок: ${n}. Ещё круг, и будет чисто.` };
   U.screens.open_ = id => {
     const l = D.OPENS.find(x => x.id === id) || D.OPENS[0], c = new Chess(), sans = l.m.map(([s]) => c.move(s)), last = O && O.l === l ? O.mem : false; O = { l, u: sans.map(uci), san: sans.map(m => m.san), k: 0, bad: 0, mem: last, st: 'wait', c: new Chess() };
-    U.app.innerHTML = U.table({ title: l.n, sub: O.mem ? 'По памяти' : 'Урок с коучем', back: 'learn' }); $('.table').dataset.need = 250; U.mkBoard({ flipped: l.c === 'b', onMove: openMove }); U.board.set(O.c.fen(), { still: true }); U.board.allow(null);
+    U.app.innerHTML = U.table({ title: l.n, sub: O.mem ? 'По памяти' : 'Урок с коучем', back: 'learn' }); $('.table').dataset.need = 250; $('.table').classList.add('lesn'); U.mkBoard({ flipped: l.c === 'b', onMove: openMove }); U.board.set(O.c.fen(), { still: true }); U.board.allow(null);
     paintO([O.mem ? V().mem : V().hi]); stepO(true);
   };
   function paintO(text, mood = '', extra = '', badge = '') {
@@ -86,7 +86,7 @@
 
   U.screens.drill = id => {
     const e = D.ENDS.find(x => x.id === id) || D.ENDS[0]; E = { e };
-    U.app.innerHTML = U.table({ title: e.n, sub: `Не больше ${e.lim} ходов`, back: 'learn' }); $('.table').dataset.need = 236; U.mkBoard({ onMove: drillMove }); fresh();
+    U.app.innerHTML = U.table({ title: e.n, sub: `Не больше ${e.lim} ходов`, back: 'learn' }); $('.table').dataset.need = 236; $('.table').classList.add('lesn'); U.mkBoard({ onMove: drillMove }); fresh();
   };
   async function fresh() {
     U.token++; const f = deal(E.e.id), d = E.e.id === 'rr' ? null : dist(f); Object.assign(E, { fen: f, d0: d, n: 0, hist: [], slip: null, told: [], st: 'play', from: f }); U.board.set(f, { still: true }); U.board.marks({}, []); U.board.allow('w'); paintE([W().hi(E.e), D.pick(S().coach, 'etip', [polite(E.e.t[1]), ''])]);
