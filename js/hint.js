@@ -14,7 +14,7 @@
     if (r.diff >= 1 && won.lost.length && !r.promo.length && !(book.some(b => b.u === l.pv[0]))) return { ...h, win: won, squares: [], far: run(fen, l.pv.slice(0, 5)).diff < 1, key: h.best.captured ? 'win' : h.best.check ? 'check' : 'combo' };
     /* в дебюте держимся дебюта игрока, если продолжение здоровое */
     if (book.length) {
-      const me = head(o.opening), same = b => !b.name || !me || head(b.name) === me || head(b.name).includes(me) || me.includes(head(b.name)), ok = L.filter(x => near(x, 5, 55) && book.some(b => b.u === x.pv[0])), fit = ok.filter(x => same(book.find(b => b.u === x.pv[0]))); let pick = fit[0] || null;
+      const me = D.openFlex(o.opening) ? '' : head(o.opening), same = b => !b.name || !me || head(b.name) === me || head(b.name).includes(me) || me.includes(head(b.name)), ok = L.filter(x => near(x, 5, 55) && book.some(b => b.u === x.pv[0])), fit = ok.filter(x => same(book.find(b => b.u === x.pv[0]))); let pick = fit[0] || null;
       if (!pick) { const b = book.filter(same)[0]; if (b) { const x = new Chess(fen); mv(x, b.u); const y = await engine.analyse(x.fen(), { nodes: 160000, prio: 8 }), z = y.lines[0]; if (z && z.mate == null) { const t = { cp: -z.cp, mate: null, pv: [b.u, ...z.pv] }; if (near(t, 5, 55)) pick = t; } } }
       if (!pick) pick = ok[0]; if (pick) { const x = new Chess(fen); mv(x, pick.pv[0]); const g = set(pick); if (g.R[0] && g.R[0].w >= D.WEAK) { h = g; h.book = (D.bookAt(x.fen()) || {}).name || o.opening || ''; l = pick; } }
     }

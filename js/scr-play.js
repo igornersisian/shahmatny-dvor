@@ -90,7 +90,7 @@
       : G.over ? prev + go('torev', 'Разобрать партию', 'main') + go('again', 'Реванш') + tool('menu', 'Ещё', 'more')
       : tool('hint', (G.hint ? 'Показать' : 'Подсказка') + cost(2), 'bulb', G.hint ? 'hot' : '', !myTurn()) + tool('undo', 'Вернуть' + cost(1), 'undo', '', !can && !G.wait) + prev + (G.cut ? tool('uncut', 'Как было', 'retry', 'hot') : next) + tool('menu', 'Ещё', 'more')}</nav>`;
   }
-  const paint = x => { const e = $('#talk'); if (e) e.innerHTML = x ? U.say(...x) : ''; if (x && live()) U.tuck(); };
+  const paint = x => { const e = $('#talk'); if (e) e.innerHTML = x ? U.say(...x) : ''; if (!x || !live()) return; U.tuck(); if (document.documentElement.classList.contains('wide')) { G.tall = Math.max(G.tall || 0, Math.min(e.offsetHeight || 0, 220)); e.style.minHeight = G.tall + 'px'; } }; // место под реплику только растёт, список ходов не скачет назад
   /* Реплика принадлежит текущей позиции: если сейчас открыт старый ход, она подождёт возвращения */
   const talk = (t, mood = '', extra = '', badge = '') => { if (!G) return; G.talk = [t, mood, extra, badge]; if (G.view == null) paint(G.talk); };
   const hush = () => { G.talk = null; paint(); }, unsay = () => { hush(); $$('.bubble').forEach(e => { e.textContent = ''; e.classList.add('nil'); }); };
@@ -148,7 +148,7 @@
   async function chatter(m, n) {
     waitSay(); const t = U.token;
     if (m.promotion) return void botSay('promo'); if (m.captured === 'q') return void botSay('takeq'); if (/\+/.test(m.san)) return void botSay('check', .75); if (/^O-O/.test(m.san)) return void botSay('castle', .75); if (m.captured && D.V[m.captured] >= 3) return void botSay('take', .7);
-    const op = n >= 3 && n <= 14 && D.openingOf(G.fens).name; if (op && n >= 5 && once('open', .85, op.split(':')[0])) return;
+    const op = n >= 5 && n <= 18 && !(G.did || {}).open && D.openingSettled(D.openingOf(G.fens)); if (op && once('open', .85, op.length > 28 ? op.split(',')[0] : op)) return; // называет дебют, только когда он определился
     const [now, mine, was] = (await Promise.all([n, n - 1, n - 2].map(i => i >= 0 ? flush(G.an[i]) : null))); if (stale(t) || G.moves.length !== n + 1 || G.over) return; // n: позиция перед ходом соседа, n - 1: перед твоим
     const p = now ? D.winp(now.lines[0]) : 50; if (now && mine) {
       const y = D.winp(mine.lines[0]), l2 = mine.lines[1], hit = mine.lines[0].pv[0] === G.moves[n - 1];

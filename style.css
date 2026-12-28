@@ -189,3 +189,11 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 :root:not(.wide) .coach .say{--ty:min(50%,38px)}
 :root:not(.wide) .vs #stop .bubble.sm{font-size:13.5px;line-height:1.25}
 .bubble.nil{visibility:hidden}
+/* Коуч стоит на одном месте: портрет и верх облачка не зависят от длины реплики, облачко не ниже портрета */
+.coach{--mug:76px}.wide .coach{--mug:134px;align-items:flex-start}@media (min-height:800px){:root:not(.wide) .coach{--mug:92px}}@media (max-height:700px){:root:not(.wide) .coach{--mug:60px}}@media (max-height:640px){.wide .coach{--mug:84px}}.wide .revt .coach{--mug:104px}@media (max-width:430px){:root:not(.wide) .slim .right .coach{--mug:64px}}
+.right .coach .say,:root:not(.wide) .right .coach .say{--ty:calc(var(--mug)/2);min-height:var(--mug);align-content:center}.right .coach .say:has(.lab){align-content:start}
+:root:not(.wide) .right #talk.b .say{--ty:50%;min-height:44px}
+/* разбор: под реплику отведено одно место на всю партию */
+#talk.fx{min-height:0!important;flex:none;overflow:hidden auto;scrollbar-width:thin;padding-left:0}#talk.fx .coach{margin-bottom:0}
+:root:not(.wide) .acts.pin{order:1;margin-top:auto}:root:not(.wide) .right:has(.acts.pin)>.tools{margin-top:0}:root:not(.wide) .right>.tools{order:2}:root:not(.wide) .right.tight:has(.acts.pin) .link{display:none}
+.wide .t1 .say{font-size:15.5px;line-height:1.36}.wide .t2 .say{font-size:14.5px;line-height:1.32;padding:8px 12px;gap:4px}.wide .right .acts.pin{margin:0 0 8px}

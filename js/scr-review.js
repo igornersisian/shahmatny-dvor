@@ -55,15 +55,34 @@
     if (!R || !R.j) return; U.token++; X = null; R.st = 'walk'; R.ply = p = Math.max(0, Math.min(R.moves.length, p)); const i = p - 1, j = p ? R.j[i] : null, mine = p && R.g[i].color === R.color, m = R.deep[i], co = S().coach, b = U.board;
     const best = j && R.a[i].lines[0].pv[0], bad = j && D.BAD.has(j.cls), arrows = []; if (bad) arrows.push([m ? m.x.bestPv[0] : best, 'good']);
     b.set(R.fens[p], { last: p ? R.moves[i] : null, badges: j ? { [R.moves[i].slice(2, 4)]: j.cls } : {} }); b.allow(null); b.marks({}, arrows); evalAt(p); { const nm = R.op.names[p], s = $('#sub'); s.innerHTML = `<span class="s-w">${U.esc(R.rec.name)}</span><span class="s-n">${U.esc(nm || R.rec.name)}</span>`; s.classList.toggle('on', !!nm); }
+    const { txt, extra } = speech(p);
+    const acts = bad && mine ? `<div class="acts pin">${m ? btn('retry', m.done === 'ok' ? 'Исправлено' : 'Переиграть', m.done === 'ok' ? 'done' : 'teal', 'retry') : ''}${j.x && j.x.replyPv.length ? btn('line:bad', 'Что дальше', '', 'play') : ''}${btn('line:good', 'Как лучше', '', 'play')}</div>` : '';
+    draw(U.say(txt, !j ? '' : mine && j.end === 'mate' ? 'laugh' : mine && (j.cls === 'great' || j.cls === 'brill') ? 'proud' : mine && j.cls === 'blunder' ? 'shocked' : bad && mine && HARD.has(j.cls) ? 'worry' : mine && j.cls === 'best' ? 'happy' : !mine && j.cls === 'blunder' ? 'oops' : '', extra, j ? j.cls : ''), acts);
+  }
+  /* Что коуч говорит о ходе p */
+  function speech(p) {
+    const i = p - 1, j = p ? R.j[i] : null, mine = p && R.g[i].color === R.color, m = R.deep[i], co = S().coach, best = j && R.a[i].lines[0].pv[0], bad = j && D.BAD.has(j.cls);
     const txt = !p ? COACHES[co].v.rev.start : (j['t' + co] = j['t' + co] || D.comment(co, j, { mine, self: R.rec.coach === co, fen: R.fens[i], u: R.moves[i], opening: R.op.names[p], fresh: R.op.names[p] !== R.op.names[p - 1] && R.op.names[p] ? (seenIdea(p) ? 'name' : 'idea') : '', lastBook: p === R.op.ply }));
     const rule = m ? (m['r' + co] = m['r' + co] || D.tell(co, m.x).rule) : '', bt = bad && (m ? m.x.best : desc(mv(new Chess(R.fens[i]), best)));
     const named = bt && JSON.stringify(txt).toLowerCase().includes(say(bt).toLowerCase()); // лучший ход уже назван в самой реплике
     const extra = (bad && mine && !named ? `<p class="bet">${esc(COACHES[co].v.rev.better(say(bt)))}</p>` : '') + (rule ? `<p class="rule">${esc(rule)}</p>` : '');
-    const acts = bad && mine ? `<div class="acts pin">${m ? btn('retry', m.done === 'ok' ? 'Исправлено' : 'Переиграть', m.done === 'ok' ? 'done' : 'teal', 'retry') : ''}${j.x && j.x.replyPv.length ? btn('line:bad', 'Что дальше', '', 'play') : ''}${btn('line:good', 'Как лучше', '', 'play')}</div>` : '';
-    draw(U.say(txt, !j ? '' : mine && j.end === 'mate' ? 'laugh' : mine && (j.cls === 'great' || j.cls === 'brill') ? 'proud' : mine && j.cls === 'blunder' ? 'shocked' : bad && mine && HARD.has(j.cls) ? 'worry' : mine && j.cls === 'best' ? 'happy' : !mine && j.cls === 'blunder' ? 'oops' : '', extra, j ? j.cls : ''), acts);
+    return { txt, extra };
+  }
+  /* Место под реплику одно на весь разбор: по самой длинной фразе партии и одним размером букв. Тогда при листании не двигается ни портрет, ни облачко, ни список ходов */
+  const SIZES = ['', 't1', 't2'];
+  function slot() {
+    const box = $('#right'), wide = document.documentElement.classList.contains('wide'), W = box.clientWidth, H = wide ? box.clientHeight : parseFloat(getComputedStyle(box).minHeight) || 0, key = [S().coach, wide, W, H].join(); if (!box.getBoundingClientRect || !W) return null; if (R.slot && R.slot.key === key) return R.slot;
+    const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;width:' + (W - (wide ? 0 : 16)) + 'px'; box.append(probe); probe.innerHTML = '<div class="coach"><i class="mug"></i><div class="say"></div></div>'; const c = $('.coach', probe), say = $('.say', probe), html = [];
+    for (let p = 0; p <= R.moves.length; p++) { const t = speech(p); html.push(U.sayIn(t.txt, t.extra, p ? R.j[p - 1].cls : '')); }
+    const need = k => { c.className = `coach c-${S().coach} ${SIZES[k]}`; let h = 0; for (const t of html) { say.innerHTML = t; h = Math.max(h, c.offsetHeight + 16); } return h; };
+    /* сколько высоты остаётся, если вычесть список ходов, график и кнопки */
+    const room = wide ? Math.max(170, Math.min(H * .38, H - 420)) : H - 4 - 44 - 66 - 56, two = room - 44; let k = 0, h = need(0); if (h > room) h = need(k = 1); if (h > room) h = need(k = 2); probe.remove();
+    return R.slot = { key, size: SIZES[k], h: Math.ceil(wide ? h : Math.min(h, Math.max(room, 84))), tight: !wide && h > two };
   }
   const here = () => D.terminal(R.fens[R.ply]) ? '' : `<button type="button" class="link" data-act="playhere">${icon('play')}Играть отсюда ${R.rec.bot ? 'с соседом' : 'с коучем'}</button>`, nextKey = () => R.keys.find(k => k + 1 > R.ply), foot = () => { const k = nextKey(), end = R.ply === R.moves.length; return `<nav class="tools">${tool('first', 'Начало', 'first', '', R.ply < 1)}${tool('prev', 'Назад', 'back', '', R.ply < 1)}${tool('nextp', 'Вперёд', 'next', '', end)}<button type="button" class="btn main" data-act="key">${k == null || end ? 'К итогу' : 'Дальше'}</button></nav>`; };
-  function draw(talk, acts) { right(`<div id="talk">${talk}</div>${acts}<p class="opn" id="opn"${R.op.names[R.ply] ? '' : ' hidden'}>${R.op.names[R.ply] || ''}</p><div class="moves" id="moves" aria-label="Ходы партии">${U.list(R.sans, R.ply, R.j.map(j => j.cls))}</div>${graph(R.ply)}${here()}${foot()}`); U.tuck(); }
+  function draw(talk, acts) { right(`<div id="talk" class="fx">${talk}</div><p class="opn" id="opn">${R.op.names[R.ply] || '&nbsp;'}</p><div class="moves" id="moves" aria-label="Ходы партии">${U.list(R.sans, R.ply, R.j.map(j => j.cls))}</div>${acts}${graph(R.ply)}${here()}${foot()}`); place(); U.scrollList(); }
+  function place() { const z = slot(), t = $('#talk'); if (!z || !t) return; t.style.height = z.h + 'px'; if (z.size) $('.coach', t).classList.add(z.size); $('#right').classList.toggle('tight', z.tight); }
+  addEventListener('resize', () => { if (U.view === 'review' && R && R.st === 'walk' && $('#talk.fx')) place(); });
   async function playLine(good) {
     const i = R.ply - 1, m = R.deep[i], j = R.j[i], x = m ? m.x : j.x, t = ++U.token, b = U.board, c = new Chess(R.fens[i]), pv = good ? x.bestPv.slice(0, 5) : [R.moves[i], ...x.replyPv.slice(0, 5)];
     b.allow(null); b.set(R.fens[i], { last: i ? R.moves[i - 1] : null }); await U.wait(420);

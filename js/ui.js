@@ -25,7 +25,8 @@
   U.stars = id => { const s = D.stars(id), n = s.filter(Boolean).length; return `<span class="stars" role="img" aria-label="Звёзд: ${n} из 3">${s.map(star).join('')}</span>`; };
   U.moves = n => n + ' ' + plural(n, 'ход', 'хода', 'ходов');
   /* text: строка или массив абзацев */
-  U.say = (text, mood = '', extra = '', badge = '') => { const id = S().coach, said = [].concat(text).filter(Boolean).join(' '); queueMicrotask(() => D.cast(id, mood, said)); return `<div class="coach c-${S().coach}"><button type="button" class="mug" data-act="swap" aria-label="Сменить коуча" title="Сменить коуча">${D.liveFace(id)}</button><div class="say" aria-live="polite">${badge ? `<p class="lab">${D.badge(badge)}<b class="k-${badge}">${D.CLS[badge][0]}</b></p>` : ''}${[].concat(text).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}${extra}</div></div>`; };
+  U.say = (text, mood = '', extra = '', badge = '') => { const id = S().coach, said = [].concat(text).filter(Boolean).join(' '); queueMicrotask(() => D.cast(id, mood, said)); return `<div class="coach c-${S().coach}"><button type="button" class="mug" data-act="swap" aria-label="Сменить коуча" title="Сменить коуча">${D.liveFace(id)}</button><div class="say" aria-live="polite">${U.sayIn(text, extra, badge)}</div></div>`; };
+  U.sayIn = (text, extra = '', badge = '') => `${badge ? `<p class="lab">${D.badge(badge)}<b class="k-${badge}">${D.CLS[badge][0]}</b></p>` : ''}${[].concat(text).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}${extra}`;
   /* Длинная реплика на узком телефоне: сначала чуть мельче, потом ещё, лишь бы кнопки не закрывали ходы */
   U.tuck = () => {
     const c = $('#talk .coach'), t = $('#right .tools'); if (!c || !t || !t.getBoundingClientRect || root.classList.contains('wide')) return; const low = t.closest('#panel') || t; c.classList.remove('t1', 't2');
