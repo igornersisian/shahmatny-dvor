@@ -160,3 +160,24 @@
   }
   const t = setInterval(() => { if (!D.U.board) return; clearInterval(t); try { run(); } catch (e) { note.textContent = 'Проверка сломалась: ' + e.stack; } }, 500);
 })(globalThis.D);
+/* ?walk=zahar|baron#proba: разбор целой партии ход за ходом. Меряет, что прыгает: портрет, облачко, ходы, график, кнопки. &g=0..2 партия, &at=12 остановиться на ходе, &game то же в партии с коучем */
+(function (D) {
+  'use strict'; const q = new URLSearchParams(location.search), co = q.get('walk'); if (!co) return;
+  const U = D.U, $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
+  const note = document.createElement('pre'); note.id = 'probe'; note.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;margin:0;padding:6px 8px;max-width:96vw;white-space:pre-wrap;font:11px/1.3 monospace;background:#fffe;color:#111;border-radius:6px;pointer-events:none'; document.body.append(note);
+  const GAMES = [['w', 'e2e4 e7e5 g1f3 d7d6 f1c4 c8g4 b1c3 g7g6 f3e5 g4d1 c4f7 e8e7 c3d5'], ['w', 'b1c3 c7c5 c3b5 d8b6 c2c4 e7e5 d1c2 h7h5 b5c3 f8e7 h2h3 b6b4 d2d3 h5h4 a2a4 g7g6 h1h2 b4b6 c3b1 d7d6 c2d2 b6c7 a1a3 a7a6 b2b4 b8c6 b4b5 c6a7 g1f3 c8f5 b1c3 f5c8 d2g5 a7b5 c3d5 c7a5 g5d2 a5d2 e1d2 b5a3 d5b6 e5e4 f3e1 a8b8 e2e3 h8h5 d3e4 d6d5 f1d3 a3c4 d2c2 c4b6 d3c4 e7f6 c4f1 g8e7'], ['b', 'g2g4 d7d5 f1g2 c8g4 c2c4 d5c4 g2b7 b8d7 b7a8 d8a8 f2f3 g4f5 b1c3 e7e5 d2d3 c4d3 e2d3 f8b4 g1e2 g8f6 e1g1 e8g8 a2a3 b4c5 g1h1 f8d8 d1e1 f6d5 c3d5 a8d5 e2c3 d5d3 c1g5 f7f6 f1f2 d3f3 f2f3 f5e4 e1f1 e4f3 f1f3 f6g5 f3g4 c5e7 a1d1 d7f6 g4e6 g8f8 e6e5 e7d6 e5e2 h7h5 d1f1 f8g8 e2c4 g8h8 c3e4 d6e7 e4f2 d8f8']];
+  const parts = { 'портрет': '.right .coach .mug', 'облачко': '.right .coach .say', 'ходы': '#moves', 'график': '.graph', 'кнопки хода': '.acts.pin', 'играть отсюда': '.right .link', 'нижний ряд': '.right .tools' };
+  (async () => {
+    while (!D.S || !U.engine) await wait(50); D.S().coach = co; const [col, mv] = GAMES[+(q.get('g') || 1)]; const moves = mv.split(' ');
+    U.go('review', { rec: { moves, color: col, name: 'Проба', res: 'other', t: 1, bot: 'vadik' } }); while (!(U.rev() && U.rev().st === 'sum')) { note.textContent = 'считаю'; await wait(200); }
+    const seen = {}, bad = []; let prev = null, tall = [0, 0]; const stop = q.has('at') ? +q.get('at') : null;
+    for (let p = 0; p <= moves.length; p++) {
+      U.revNav.ply(p); await wait(60); const now = {}; for (const k in parts) { const e = $(parts[k]), r = e && e.offsetParent && e.getBoundingClientRect(); if (r && r.height) now[k] = [r.left, r.top, k === 'облачко' ? r.right : r.width].map(x => Math.round(x * 2) / 2); }
+      const s = $('.right .coach .say').getBoundingClientRect(), m = $('#moves').getBoundingClientRect(), a = $('.acts.pin'), z = a && a.getBoundingClientRect(), t = $('.right .tools').getBoundingClientRect(); if (s.height > tall[1]) tall = [p, Math.round(s.height)];
+      const text = $('.right .coach .say'); if (s.bottom > Math.min(m.top, t.top) + 1) bad.push(`ход ${p}: облачко налезло на ходы на ${Math.round(s.bottom - m.top)}`); if (z && z.top < m.bottom && z.bottom > m.top) bad.push(`ход ${p}: кнопки на ходах`); if (z && s.bottom > z.top + 1 && z.bottom > s.top) bad.push(`ход ${p}: облачко на кнопках`); if (t.bottom > innerHeight + 1) bad.push(`ход ${p}: низ за краем на ${Math.round(t.bottom - innerHeight)}`);
+      if (text.scrollHeight > text.clientHeight + 1) bad.push(`ход ${p}: текст не помещается`);
+      for (const k in now) { const o = seen[k] = seen[k] || { set: new Set(), jump: 0, n: 0 }; o.set.add(now[k].join('/')); if (prev && prev[k]) { const d = Math.max(...now[k].map((x, i) => Math.abs(x - prev[k][i]))); if (d) o.n++; o.jump = Math.max(o.jump, d); } } prev = now; if (p === stop) break;
+    }
+    note.textContent = (stop == null ? `${innerWidth}x${innerHeight} ${co}, ходов ${moves.length}, самое высокое облачко ${tall[1]} (ход ${tall[0]})\n` + Object.entries(seen).map(([k, o]) => `${k}: мест ${o.set.size}, сдвигов ${o.n}, до ${o.jump}`).join('\n') + `\nошибок ${bad.length}\n` + bad.slice(0, 12).join('\n') : ''); if (!note.textContent) note.remove(); document.title = 'пройдено';
+  })().catch(x => { note.textContent = 'СБОЙ ' + x.stack; });
+})(globalThis.D);
