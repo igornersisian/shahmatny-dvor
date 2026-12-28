@@ -196,4 +196,4 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 /* разбор: под реплику отведено одно место на всю партию */
 #talk.fx{min-height:0!important;flex:none;overflow:hidden auto;scrollbar-width:thin;padding-left:0}#talk.fx .coach{margin-bottom:0}
 :root:not(.wide) .acts.pin{order:1;margin-top:auto}:root:not(.wide) .right:has(.acts.pin)>.tools{margin-top:0}:root:not(.wide) .right>.tools{order:2}:root:not(.wide) .right.tight:has(.acts.pin) .link{display:none}
-.wide .t1 .say{font-size:15.5px;line-height:1.36}.wide .t2 .say{font-size:14.5px;line-height:1.32;padding:8px 12px;gap:4px}.wide .right .acts.pin{margin:0 0 8px}
+.wide .t1 .say{font-size:16px;line-height:1.34;padding:9px 13px;gap:5px}.wide .t2 .say{font-size:14.5px;line-height:1.32;padding:8px 12px;gap:4px}.wide .right .acts.pin{margin:0 0 8px}

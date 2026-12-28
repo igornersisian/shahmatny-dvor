@@ -97,10 +97,10 @@
     if (t) { const a = t.getBoundingClientRect(); if (a.bottom > innerHeight + 1) fail(when + ': реплика за краем'); if (t.scrollHeight > t.clientHeight + 2 && getComputedStyle(t).overflowY === 'hidden') fail(when + ': реплика обрезана'); }
     if (when === 'покой' && c && G().view == null) { const want = {}; for (const row of c.board()) for (const f of row) if (f) want[f.square] = f.color + f.type; for (const e of el.querySelectorAll('.pc,.piece')) { const r = e.getBoundingClientRect(); if (r.width && (Math.abs(((r.left + r.width / 2 - R.left) / k) % 1 - .5) > .08)) { fail('фигура не по центру клетки'); break; } } }
   }
-  const words = () => { const t = ($('#talk .say') || $('#bsay') || {}).textContent; if (t && said.at(-1) !== t) said.push(t); };
+  const words = () => { const t = ($('#talk .say') || $('#bsay') || {}).textContent; if (t && said.at(-1) !== t) said.push(t); const nm = ($('#opn') || {}).textContent; if (nm && nm !== named) said.push(`   [ход ${G().moves.length}: на экране «${named = nm}»]`); }; let named = '';
   let place = null; // доска обязана стоять на месте, что бы ни сказал сосед
   (async () => {
-    await until(() => D.U.engine, 9000, 'движок'); const coach = lvl !== undefined; if (coach) D.S().coach = co; { const o = coach ? { mode: 'coach', coach: co, lvl: +lvl } : { mode: 'bot', bot: co, tc: q.get('tc') || '0' }; q.get('fen') ? U.playAt(o, col, q.get('fen'), []) : U.newGame(o, col); } const e = await U.engine(); let hints = 0, back = false;
+    await until(() => D.U.engine, 9000, 'движок'); const coach = lvl !== undefined; if (coach) D.S().coach = co; { const o = coach ? { mode: 'coach', coach: co, lvl: +lvl } : { mode: 'bot', bot: co, tc: q.get('tc') || '0' }; q.get('line') ? U.playAt(o, col, null, q.get('line').split(',')) : q.get('fen') ? U.playAt(o, col, q.get('fen'), []) : U.newGame(o, col); } const e = await U.engine(); let hints = 0, back = false;
     for (let i = 0; i < +N && !G().over; i++) {
       if (!await until(() => G().over || (G().chess.turn() === G().color && !G().think && !G().busy) || G().wait, 60000, 'ход соперника')) break; if (G().over) break; await wait(500); words(); look('покой');
       if (G().wait) { press(Math.random() < .6 ? '[data-act=undo]' : '[data-act=leave]'); await wait(700); i--; words(); continue; }

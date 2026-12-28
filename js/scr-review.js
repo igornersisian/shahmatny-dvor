@@ -76,7 +76,7 @@
     for (let p = 0; p <= R.moves.length; p++) { const t = speech(p); html.push(U.sayIn(t.txt, t.extra, p ? R.j[p - 1].cls : '')); }
     const need = k => { c.className = `coach c-${S().coach} ${SIZES[k]}`; let h = 0; for (const t of html) { say.innerHTML = t; h = Math.max(h, c.offsetHeight + 16); } return h; };
     /* сколько высоты остаётся, если вычесть список ходов, график и кнопки */
-    const room = wide ? Math.max(170, Math.min(H * .38, H - 420)) : H - 4 - 44 - 66 - 56, two = room - 44; let k = 0, h = need(0); if (h > room) h = need(k = 1); if (h > room) h = need(k = 2); probe.remove();
+    const room = wide ? Math.max(170, Math.min(H * .31, H - 420)) : H - 4 - 44 - 66 - 60, two = room - 44; let k = 0, h = need(0); if (h > room) h = need(k = 1); if (h > room) h = need(k = 2); probe.remove();
     return R.slot = { key, size: SIZES[k], h: Math.ceil(wide ? h : Math.min(h, Math.max(room, 84))), tight: !wide && h > two };
   }
   const here = () => D.terminal(R.fens[R.ply]) ? '' : `<button type="button" class="link" data-act="playhere">${icon('play')}Играть отсюда ${R.rec.bot ? 'с соседом' : 'с коучем'}</button>`, nextKey = () => R.keys.find(k => k + 1 > R.ply), foot = () => { const k = nextKey(), end = R.ply === R.moves.length; return `<nav class="tools">${tool('first', 'Начало', 'first', '', R.ply < 1)}${tool('prev', 'Назад', 'back', '', R.ply < 1)}${tool('nextp', 'Вперёд', 'next', '', end)}<button type="button" class="btn main" data-act="key">${k == null || end ? 'К итогу' : 'Дальше'}</button></nav>`; };
