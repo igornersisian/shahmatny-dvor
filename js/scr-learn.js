@@ -27,7 +27,7 @@
     paintO([O.mem ? V().mem : V().hi]); stepO(true);
   };
   function paintO(text, mood = '', extra = '', badge = '') {
-    O.said = [text, mood, extra, badge]; $('#right').innerHTML = `<div id="talk">${U.say(text, mood, extra, badge)}</div><div class="moves" id="moves" aria-label="Ходы урока">${U.list(O.san.slice(0, O.k), O.k).replace(/data-act="ply:\d+"/g, 'disabled')}</div><div id="panel">${O.st === 'done' ? `<div class="acts big">${btn('omem', O.mem ? 'Ещё раз по памяти' : 'Повторить по памяти', 'main', 'retry')}${btn('oplay', 'Сыграть с соседом')}</div><div class="acts">${btn('learn', 'К урокам', '', 'back')}</div>` : `<nav class="tools">${tool('otip', 'Показать ход', 'bulb', '', O.st !== 'play')}${tool('oback', 'Сначала', 'first', '', O.k < 1)}${tool('omem', 'По памяти', 'eye', O.mem ? 'hot' : '')}</nav>`}</div>`; U.scrollList();
+    O.said = [text, mood, extra, badge]; $('#right').innerHTML = `<div id="talk">${U.say(text, mood, extra, badge)}</div><div class="moves" id="moves" aria-label="Ходы урока">${U.list(O.san.slice(0, O.k), O.k).replace(/data-act="ply:\d+"/g, 'disabled')}</div><div id="panel">${O.st === 'done' ? `<div class="acts big">${btn('omem', O.mem ? 'Ещё раз' : 'По памяти', 'main', 'retry')}${btn('oplay', 'Сыграть партию')}</div>` : `<nav class="tools">${tool('otip', 'Показать ход', 'bulb', '', O.st !== 'play')}${tool('oback', 'Сначала', 'first', '', O.k < 1)}${tool('omem', 'По памяти', 'eye', O.mem ? 'hot' : '')}</nav>`}</div>`; U.scrollList();
   }
   const own = () => O.c.turn() === O.l.c;
   /* Чужие ходы делаются сами, перед своим коуч говорит, что и зачем */
