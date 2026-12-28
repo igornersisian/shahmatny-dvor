@@ -4,8 +4,12 @@
   const { V, mv, winp, desc, explain, say, cap, fix, P, trade, flip, canFlip, loot, tell, COACHES, plural } = D, merits = (...a) => D.merits(...a);
   const gen = (t, m, f) => P[t].g === 'f' ? f : m;
   const CLS = {
-    brill: ['Блеск', '!!'], great: ['Находка', '!'], best: ['Лучший', 'ok'], fine: ['Отличный', 'fine'], good: ['Хороший', 'dot'], book: ['По дебюту', 'book'],
+    brill: ['Блестящий', '!!'], great: ['Находка', '!'], best: ['Лучший', 'ok'], fine: ['Отличный', 'fine'], good: ['Хороший', 'dot'], book: ['По дебюту', 'book'],
     inaccuracy: ['Неточность', '?!'], miss: ['Упущено', 'x'], mistake: ['Ошибка', '?'], blunder: ['Зевок', '??']
+  };
+  D.CLSTIP = {
+    brill: 'Верная жертва фигуры: её могут забрать, а ход всё равно сильнейший или почти. Бывает редко.', great: 'Единственный хороший ход: все остальные заметно хуже.', best: 'Первый ход движка.', fine: 'Почти лучший, разница мизерная.',
+    good: 'Крепкий ход, позиция почти не меняется.', book: 'Известный дебютный ход, в точность не идёт.', inaccuracy: 'Немного хуже лучшего.', miss: 'Был шанс получить больше, но он упущен.', mistake: 'Шансы заметно упали.', blunder: 'Отдал фигуру, мат или сильно испортил позицию.'
   };
   D.NODES = 200000; // сколько позиций движок смотрит на каждый ход в разборе
   const BAD = new Set(['inaccuracy', 'miss', 'mistake', 'blunder']);
@@ -27,7 +31,7 @@
       book: n => n ? `Пока идём по теории: ${n}.` : 'Пока идём по теории.', end: n => `Тут книжка кончается: ${n}. Дальше играли сами.`, best: ['Так и надо.', 'Точно.', 'Сильнее не найти.', 'Именно так.', 'Ход что надо.', 'Отлично.'], fine: ['Почти лучший ход.', 'Отлично, разница с лучшим мизерная.', 'Сильный ход, хоть и не самый первый.', 'Совсем рядом с лучшим.'], good: ['Толково.', 'Крепко сыграно.', 'Нормально.', 'Рабочий ход.', 'Разумно.'],
       oBest: ['Соперник ответил сильнейшим.', 'Тут соперник точен.', 'Не придерёшься.'], oFine: ['Соперник сыграл почти лучшим.', 'Сильный ответ, рядом с лучшим.'], oGood: ['Обычный ход, крепкий.', 'Соперник играет ровно.', 'Соперник держится.', 'Соперник не ошибается.'], oInac: ['Соперник чуть отпустил.', 'Соперник сыграл неточно.', 'Не лучший ответ соперника.'], oBad: ['Соперник ошибся.', 'А вот это ошибка соперника.', 'Тут соперник просчитался.'], oMiss: ['Соперник прошёл мимо своего шанса.', 'Соперник не заметил.'],
       sBest: ['Тут я не оплошал.', 'Свой ход тоже хвалю.', 'Ответил как надо.'], sFine: ['Я сыграл почти лучшим.', 'Мой ход, рядом с лучшим.'], sGood: ['Мой ход, обычный.', 'Я держусь.', 'Сходил спокойно.'], sInac: ['Тут я сыграл неточно.', 'Чуть отпустил я тебя.'], sBad: ['Тут я ошибся.', 'А это уже моя ошибка.', 'Просчитался.'], sMiss: ['Я тут прошёл мимо.', 'Проглядел я своё.'],
-      brill: 'Красота. Жертва, и она работает.', better: w => `Лучше так: ${w}.`, start: 'Начало партии. Листай вперёд, я буду рядом.', mate: ['Мат. Конец партии.'], oMate: ['И мат. Тут уже всё.']
+      brill: w => `Красота. Отдать ${w.a}, ${w.end}.`, better: w => `Лучше так: ${w}.`, start: 'Начало партии. Листай вперёд, я буду рядом.', mate: ['Мат. Конец партии.'], oMate: ['И мат. Тут уже всё.']
     }
   });
   Object.assign(COACHES.baron.v, {
@@ -47,17 +51,25 @@
       book: n => n ? `Книжка: ${n}. Можно вздремнуть.` : 'Книжка. Можно вздремнуть.', end: n => `Книжка кончилась: ${n}. Дальше своим умом.`, best: ['Безупречно. Не привыкайте.', 'Точно. Даже мне нравится.', 'Точный ход. Бывает же.', 'Верно.', 'Одобряю.', 'Тут я бы и сам не спорил.'], fine: ['Почти лучший. Почти.', 'Отлично, до первого места один ус.', 'Сильно. Есть ход чуть точнее, но я молчу.', 'Рядом с лучшим. Засчитано.'], good: ['Прилично.', 'Сойдёт.', 'Ход как ход.', 'Терпимо и даже мило.', 'Допустимо.'],
       oBest: ['Соперник тоже умеет.', 'Неприятно точно.', 'Точно сыграно. Не вами.'], oFine: ['Соперник сыграл почти точно. Неприятно.', 'Сильный ответ. Почти лучший.'], oGood: ['Обычный ход, ничего страшного.', 'Соперник играет ровно. Скучно.', 'Соперник жив и не ошибается. Жаль.', 'Прилично. Не ваш, но прилично.'], oInac: ['Соперник слегка зевнул. Слегка.', 'Соперник сыграл неточно.', 'Неточно. Мелочь, а приятно.'], oBad: ['Соперник просчитался.', 'О, ошибка. Не ваша. Приятно.', 'А вот это ошибка соперника.'], oMiss: ['Соперник упустил своё.', 'Соперник прошёл мимо своего шанса.'],
       sBest: ['Мой ход. Безупречен, разумеется.', 'Мой ход. Точный, заметьте.', 'Это сыграл я. Заметно.'], sFine: ['Мой ход. Почти идеален, как и я.', 'Чуть-чуть не лучший. Никому не говорите.'], sGood: ['Мой ход. Без суеты.', 'Я берёг силы.', 'Мой ход, обычный.'], sInac: ['Тут я сыграл неточно. Бывает.', 'Мой ход. Вполглаза.'], sBad: ['Это моя ошибка. Забудьте, что видели.', 'Я зевнул. Буквально.', 'Просчитался. Молчите.'], sMiss: ['Я упустил своё. Не напоминайте.', 'Я не заметил своего шанса. Позор.'],
-      brill: 'Жертва, и она работает. Я так делаю с вазами.', better: w => `Лучше так: ${w}.`, start: 'Начало. Листайте. Я буду вздыхать в нужных местах.', mate: ['Мат. Мышь поймана.'], oMate: ['Мат. Вам. Момент молчания. Всё, хватит.']
+      brill: w => `Отдать ${w.a}, ${w.end}. Я так делаю с вазами.`, better: w => `Лучше так: ${w}.`, start: 'Начало. Листайте. Я буду вздыхать в нужных местах.', mate: ['Мат. Мышь поймана.'], oMate: ['Мат. Вам. Момент молчания. Всё, хватит.']
     }
   });
   const ln = (co, a, b) => { const v = COACHES[co].v[a][b]; return Array.isArray(v) ? D.pick(co, a + b, v) : v; };
+  /* Чем кончается верная жертва: только то, что видно по оценкам */
+  const gift = j => ({ a: P[j.sac.type].a, end: j.mateIn ? 'и мата уже не избежать' : j.wa < 60 ? 'чтобы не проиграть: остальные ходы были заметно хуже' : j.wa >= 85 ? 'и выиграть от этого' : 'и стоять лучше' });
   const merit = (co, m) => m && m.length ? cap(D.merText(co, { merits: m })) : '';
 
-  /* Жертва: после хода соперник может забрать лишнее, а ход всё равно лучший и позиция хорошая */
-  function sacrifice(fen, u, wb, wa) {
-    if (wa < 52 || wb > 97) return false; const c = new Chess(fen), m = mv(c, u); if (c.isGameOver() || c.isCheck() && c.moves().length < 2) return false;
-    const got = m.captured ? V[m.captured] : 0, l = loot(c.fen()).filter(x => x.type !== 'p')[0]; if (!l || l.gain - got < 2) return false;
-    const was = canFlip(new Chess(fen)) ? loot(flip(fen)) : []; return !was.some(x => x.gain >= l.gain - .5) && l.gain - got >= 2;
+  /* Блестящий ход: верная жертва фигуры. Соперник может её забрать, и сразу своё не отыграть, но ход всё равно сильнейший или почти.
+     alt: шансы, если жертву не заметить. Партия и без неё выиграна: это не блеск. Жертва только держит равенство: остальное должно быть заметно хуже */
+  const net = (c, l, got) => { c.move({ from: l.from, to: l.sq, promotion: 'q' }); const v = l.v - got, f = c.fen(), mate = c.moves().some(x => /#/.test(x)), r = mate ? v : v - loot(f).reduce((m, x) => Math.max(m, x.gain), 0); c.undo(); return r; };
+  function sacrifice(fen, u, b, wa, same, loss) {
+    if (loss >= 2) return null; const c0 = new Chess(fen), c = new Chess(fen), m = mv(c, u); if (c.isGameOver()) return null;
+    const wb = winp(b.lines[0]), alt = same ? (b.lines[1] ? winp(b.lines[1]) : wb) : wb, gap = wb - alt; if (alt > 88 || wa < 45 || wa < 60 && gap < 15) return null;
+    const got = m.captured ? V[m.captured] : 0, ls = loot(c.fen()).map(x => ({ ...x, v: m.promotion && x.sq === m.to ? 1 : V[x.type] })).filter(x => x.v - got >= 2).map(x => ({ ...x, net: net(c, x, got) })).filter(x => x.net >= 2).sort((x, y) => y.net - x.net), l = ls[0]; if (!l || gap < 8 && l.net < 4.5) return null; if (c0.isCheck() && l.sq === m.to && !m.captured) return null; // закрылся от шаха фигурой: это не жертва, а нужда
+    /* Фигура и так была под боем: жертва, только если её можно было спасти, а сильнейший ход этого не делает */
+    const was = canFlip(c0) ? loot(flip(fen)).filter(x => x.type !== 'p' && x.gain >= l.gain - .5) : [];
+    if (was.length) { if (!same || gap < 10) return null; const safe = c0.moves({ verbose: true }).some(x => { c0.move(x); const k = loot(c0.fen()).some(y => y.type !== 'p' && y.gain > l.gain - 2); c0.undo(); return !k; }); if (!safe) return null; }
+    return { type: l.type, net: l.net, alt, gap };
   }
   /* Оценка одного хода. b: анализ до хода (multipv от 2), a: после. o.prevLoss: сколько перед этим отдал соперник, o.prevTo: куда он сходил */
   function judge(fen, u, b, a, o = {}) {
@@ -67,7 +79,7 @@
     const mate2 = !same && b.lines[0].mate > 0 && b.lines[0].mate <= 2 && !(a && a.lines[0].mate < 0 && -a.lines[0].mate <= b.lines[0].mate + 1);
     if (mate2 && !BAD.has(cls)) cls = 'inaccuracy';
     /* Партия и так хороша, но мимо прошла целая фигура: об этом коуч скажет прямо */
-    let free = null;
+    let free = null, sac = null;
     if (!same && !end && !o.book && ['fine', 'good', 'inaccuracy'].includes(cls) && D.val(b.lines[0]) + D.val(a.lines[0]) >= 120) {
       const bm = desc(mv(new Chess(fen), b.lines[0].pv[0])), l = bm.captured && V[bm.captured] >= 3 && loot(fen).find(x => x.sq === bm.to && x.gain >= 2.5);
       if (l) { free = { type: l.type, sq: l.sq }; cls = 'inaccuracy'; }
@@ -75,13 +87,13 @@
     if (o.book) cls = 'book';
     else if (!BAD.has(cls) && end !== 'mate' && !only) {
       const gap = b.lines[1] ? (same ? wb - winp(b.lines[1]) : 0) : 0, m = mv(new Chess(fen), u);
-      if (sacrifice(fen, u, wb, wa) && loss < 2) cls = 'brill';
+      if ((sac = sacrifice(fen, u, b, wa, same, loss))) cls = 'brill';
       else if (same && gap >= 15 && !(o.prevTo === m.to && o.prevTook) && wa > 25) cls = 'great';
     } else if ((cls === 'mistake' || cls === 'blunder') && o.prevLoss >= 10 && wa >= 40) cls = 'miss';
     const x = BAD.has(cls) ? explain(fen, u, b, a) : null;
     if (cls === 'mistake' && LOSES.has(x.kind) && x.net <= -5) cls = 'blunder'; // отдать ладью или ферзя: всегда зевок
     if ((cls === 'mistake' || cls === 'blunder') && !end && /^missed/.test(x.kind) && D.val(a.lines[0]) <= -150) cls = 'miss'; // мог взять больше, но перевес остался
-    return { cls, free, loss, felt: same || o.book ? 0 : end ? loss : D.felt(loss, b.lines[0], a.lines[0]), same, wb, wa, end, x, mer: BAD.has(cls) || end ? [] : merits(fen, u, a && a.lines[0] ? [u, ...a.lines[0].pv] : [u], { prevTook: o.prevTook ? o.prevTo : null }) };
+    return { cls, free, sac, mateIn: !end && a.lines[0].mate < 0, loss, felt: same || o.book ? 0 : end ? loss : D.felt(loss, b.lines[0], a.lines[0]), same, wb, wa, end, x, mer: BAD.has(cls) || end ? [] : merits(fen, u, a && a.lines[0] ? [u, ...a.lines[0].pv] : [u], { prevTook: o.prevTook ? o.prevTo : null }) };
   }
   /* Угроза стороне, которая сейчас ходит: мат в один ход или выгодное взятие */
   function menace(fen) {
@@ -127,7 +139,7 @@
     if (j.end === 'mate') return L(o.mine ? 'mate' : 'oMate');
     if (j.cls === 'book') return o.fresh === 'idea' ? openSay(co, o.opening, j.mer) : o.fresh && !o.lastBook ? `${o.opening}. ${merit(co, j.mer) || r.book('')}`.trim() : o.lastBook && o.opening ? `${r.end(o.opening)} ${merit(co, j.mer)}`.trim() : merit(co, j.mer) || r.book(o.opening);
     if (o.mine) {
-      if (j.cls === 'brill') return r.brill;
+      if (j.cls === 'brill') return r.brill(gift(j));
       if (j.cls === 'great') return D.praiseText(co, { me: desc(mv(new Chess(o.fen), o.u)), kind: 'only' });
       if (j.cls === 'best') return `${L('best')} ${merit(co, j.mer)}`.trim();
       if (j.cls === 'fine') return `${L('fine')} ${merit(co, j.mer)}`.trim();
@@ -145,5 +157,5 @@
     if (/^missed/.test(x.kind)) return `${L('oMiss')} Было ${say(x.best)}.`;
     return `${L('oBad')} Сильнее было ${say(x.best)}.`;
   }
-  Object.assign(D, { CLS, BAD, LOSES, judge, menace, onMove, onReply, comment, openSay, playLine_: ln });
+  Object.assign(D, { CLS, BAD, LOSES, judge, sacrifice, menace, onMove, onReply, comment, openSay, playLine_: ln });
 })(globalThis.D);

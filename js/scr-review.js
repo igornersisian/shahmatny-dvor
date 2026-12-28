@@ -4,7 +4,7 @@
   const { U, icon, star, face, COACHES, plural, say, desc, mv, cap } = D, { $, esc, btn, tool, line } = U, S = () => D.S();
   let R = null, X = null; // R: разбор, X: текущая попытка найти ход получше
   U.rev = () => R; U.tryState = () => X;
-  const ORDER = ['brill', 'great', 'best', 'fine', 'good', 'book', 'inaccuracy', 'miss', 'mistake', 'blunder'], HARD = new Set(['mistake', 'blunder', 'miss']);
+  const ORDER = ['brill', 'great', 'best', 'fine', 'good', 'book', 'inaccuracy', 'miss', 'mistake', 'blunder'], HARD = new Set(['mistake', 'blunder', 'miss']), SHOW = new Set(['brill', 'great']);
   const stale = t => t !== U.token, right = h => { $('#right').innerHTML = h; U.scrollList(); };
 
   U.screens.review = ({ rec, an }) => {
@@ -46,7 +46,7 @@
     U.board.set(R.fens.at(-1), { last: R.moves.at(-1) }); U.board.allow(null); R.ply = R.moves.length; evalAt(R.ply);
     right(U.say([txt, R.seen ? null : R.hab], r === 'win' ? 'laugh' : r === 'loss' ? 'sad' : '', R.star ? `<p class="got rv">${icon('check')}<span>Отметка «Разобрано» у соседа</span></p>` : '') + graph()
       + `<div class="acts big">${btn('walk', R.seen ? 'Пройти ещё раз' : 'Смотреть разбор', 'main')}${R.rec.bot || R.rec.coach ? btn('again', 'Реванш') : btn('home', 'Во двор')}</div>`
-      + `<table class="tally"><thead><tr><th></th><th>Ты</th><th></th><th>${esc(foe)}</th></tr></thead><tbody><tr class="ac"><td>Точность</td><td><b>${R.acc == null ? '' : R.acc + '%'}</b></td><td></td><td><b>${R.accO == null ? '' : R.accO + '%'}</b></td></tr>${ORDER.map(k => [k, me(k), op(k)]).filter(x => x[1] || x[2] || HARD.has(x[0])).map(([k, a, b]) => `<tr><td>${D.CLS[k][0]}</td><td>${a}</td><td>${D.badge(k)}</td><td>${b}</td></tr>`).join('')}</tbody></table>`);
+      + `<table class="tally"><thead><tr><th></th><th>Ты</th><th></th><th>${esc(foe)}</th></tr></thead><tbody><tr class="ac"><td>Точность</td><td><b>${R.acc == null ? '' : R.acc + '%'}</b></td><td></td><td><b>${R.accO == null ? '' : R.accO + '%'}</b></td></tr>${ORDER.map(k => [k, me(k), op(k)]).filter(x => x[1] || x[2] || HARD.has(x[0]) || SHOW.has(x[0])).map(([k, a, b]) => `<tr><td><button type="button" class="tq" data-tip="${esc(D.CLSTIP[k])}" aria-label="${D.CLS[k][0]}. ${esc(D.CLSTIP[k])}">${D.CLS[k][0]}</button></td><td>${a}</td><td>${D.badge(k)}</td><td>${b}</td></tr>`).join('')}</tbody></table>`);
   }
 
   /* ---------- Ход за ходом ---------- */

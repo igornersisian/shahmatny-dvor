@@ -47,7 +47,7 @@
     if (l) {
       const s = turn === 'w' ? 1 : -1, who = v => (v > 0 ? 'белых' : 'чёрных') + (U.side ? (v > 0) === (U.side === 'w') ? ', это ты' : ', это соперник' : '');
       if (l.mate != null) { const v = l.mate * s; t = (v > 0 ? '+' : '−') + 'М' + Math.abs(l.mate); big = 'Мат за ' + U.moves(Math.abs(l.mate)); say = 'У ' + who(v); }
-      else { const v = l.cp * s, a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; t = sg + (a / 100).toFixed(a < 995 ? 1 : 0); big = sg + (a / 100).toFixed(2); const k = SIZE.find(x => a < x[0]); say = k[1].endsWith(' ') ? k[1] + who(v) : k[1]; }
+      else { const v = Math.round(l.cp * s) || 0, a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; t = (a < 5 ? '' : sg) + (a / 100).toFixed(a < 995 ? 1 : 0); big = sg + (a / 100).toFixed(2); const k = a ? SIZE.find(x => a < x[0]) : ['', 'Поровну']; say = k[1].endsWith(' ') ? k[1] + who(v) : k[1]; }
     }
     e.classList.toggle('bl', w < 50); $('b', e).textContent = t; e.setAttribute('aria-label', `Оценка позиции: ${big ? big + '. ' : ''}${say}`);
     if (tip) { tip.style.top = `clamp(0px, calc(${flip ? h : 100 - h}% - 28px), calc(100% - 58px))`; tip.innerHTML = `${big ? `<b>${big}</b>` : ''}<span>${say}</span>`; }
