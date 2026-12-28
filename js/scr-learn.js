@@ -112,7 +112,7 @@
   const over = () => E.slip ? `Больше всего времени ушло на ${E.slip.n}-м ходу: ${D.sanRu(E.slip.san)}. Точнее ${E.slip.note}.` : polite(E.e.t[1]);
   function win(m) {
     const n = E.n, id = E.e.id, b = E.d0 != null ? full(E.d0) : null, rec = done(id); E.st = 'win'; U.board.allow(null); U.board.marks({}, [], { [m.to]: 'best' }); S().learn[id] = rec ? Math.min(rec, n) : n; D.save(); const day = D.markDay(); D.play('good');
-    paintE([`${W().win(n)} ${b == null ? '' : n <= b ? W().exact : W().bestn(b)}`.trim(), E.slip && n > b + 1 ? over() : ''], 'proud', U.dayLine(day), 'best');
+    paintE([`${W().win(n)} ${b == null ? '' : n <= b ? W().exact : W().bestn(b)}`.trim(), E.slip && n > b + 1 ? over() : ''], 'proud', U.dayLine(day));
   }
   async function hintE() {
     if (E.st !== 'play') return; const x = E, f = E.fen; let u; if (E.e.id === 'rr') { E.st = 'wait'; const l = await engine(f, 300000).catch(() => null); if (E !== x || E.fen !== f) return; E.st = 'play'; if (!l) return; u = l.pv[0]; } else u = best(f).u;
