@@ -1,7 +1,7 @@
 /* Системная «Назад» (кнопка, жест, браузер): на экран выше, а не прочь из игры. Глубина истории повторяет глубину экрана */
 (function (D) {
   'use strict';
-  const { U } = D, UP = { open_: 'learn', drill: 'learn' }, h = globalThis.history; U.up = v => v === 'home' ? null : UP[v] || 'home';
+  const { U } = D, UP = { open_: 'learn', drill: 'learn', basics: 'learn', duo: 'duoset' }, h = globalThis.history; U.up = v => v === 'home' || v === 'hello' ? null : UP[v] || 'home';
   const depth = v => { let n = 0; for (let x = v; (x = U.up(x)); ) n++; return n; }, sheet = () => { const s = U.$('#sheet'); return !!(s && s.innerHTML); };
   const want = () => depth(U.view || 'home') + (sheet() ? 1 : 0), have = () => (h.state && h.state.d) | 0; let own = false, wait = 0, on = false;
   /* История меняется не сразу, поэтому сверяем, когда экран уже встал */

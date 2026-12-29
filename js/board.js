@@ -37,7 +37,7 @@
     }
     /* Перерисовывает позицию, по возможности двигая те же фигуры */
     set(fen, o = {}) {
-      const keep = o.keep && this.sel; this.fen = fen; this.c = new Chess(fen);
+      const keep = o.keep && this.sel; this.fen = fen; this.c = new Chess(fen, { skipValidation: true }); /* в уроке для новичков на доске бывает одна ладья без королей */
       const want = D.pieces(this.c), old = this.pcs.slice(), out = [], left = [], held = this.drag && this.drag.p, landed = this.landed; this.landed = null;
       for (const w of want) { const k = old.findIndex(p => p.t === w.type && p.c === w.color && p.s === w.square); if (k > -1) out.push(old.splice(k, 1)[0]); else left.push(w); }
       for (const w of left) {
@@ -46,7 +46,7 @@
         if (k < 0 && o.last && o.last.slice(2, 4) === w.square) { const j = old.findIndex(p => p.t === 'p' && p.c === w.color && p.s === o.last.slice(0, 2)); if (j > -1) { const p = old[j]; p.t = w.type; p.el.innerHTML = D.piece(p.t, p.c); k = j; } }
         let p, fresh = false;
         if (k > -1) p = old.splice(k, 1)[0];
-        else { const el = document.createElement('div'); el.className = 'pcw'; el.innerHTML = D.piece(w.type, w.color); this.layer.append(el); p = { t: w.type, c: w.color, el }; fresh = true; }
+        else { const el = document.createElement('div'); el.className = 'pcw p' + w.color; el.innerHTML = D.piece(w.type, w.color); this.layer.append(el); p = { t: w.type, c: w.color, el }; fresh = true; }
         p.s = w.square; p.new = true; p.fast = fresh || p === landed || o.still; out.push(p);
       }
       for (const p of old) { if (p === held) this.cancel(true); p.el.classList.add('gone'); const el = p.el; setTimeout(() => el.remove(), o.still ? 0 : 130); }

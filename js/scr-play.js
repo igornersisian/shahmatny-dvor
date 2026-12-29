@@ -47,7 +47,7 @@
     U.mkBoard({ flipped: G.color === 'b', onMove: myMove, onTouch: () => G.view != null && !canFrom(), onPre: panel });
     show({ still: true }); if (live() && S().live.bar) U.ebar(50);
   };
-  U.onFlip = () => { if (U.view === 'play') gauge(); };
+  U.onFlip = () => { if (U.view === 'play') gauge(); else if (U.view === 'duo') U.onDuoFlip(); };
   /* Обновляет доску, полоски игроков, список и кнопки. Доска при этом не сдвигается с места. */
   function show(o = {}) {
     const n = G.view == null ? G.moves.length : G.view, last = n ? G.moves[n - 1] : null, b = U.board, at = last && last.slice(2, 4), k = live() ? G.cls[n - 1] : null;
@@ -216,7 +216,7 @@
   const gist = () => { const co = S().coach, s = G.gist, ph = s && D.gistSay(co, s.x); return `<div class="gs g-${co}"><span class="mug sm">${face(co, s ? G.over === 'loss' ? 'calm' : 'happy' : 'think')}</span><p class="gsay">${s ? ph.map(esc).join(' ') : 'Прикидываю, как прошла партия.'}</p></div>${s ? `<ul class="gn10">${s.rows.map(([k, n]) => `<li title="${D.CLS[k][0]}">${D.badge(k)}<b>${n}</b><small>${D.CLS[k][0]}</small></li>`).join('')}</ul><p class="muted sm">Твои ходы, примерно. После разбора числа могут измениться.</p>` : ''}`; };
   /* Каждая звезда со своим условием: получена, была раньше или нет */
   const starRows = () => { const l = lit(), had = G.had || D.stars(G.id); return `<div class="sts">${['Победа', 'Без возвратов', 'Без подсказок'].map((t, i) => { const on = l[i], old = !on && had[i]; return `<p class="${on ? 'y' : ''}">${star(on || old)}<span>${t}</span>${old ? '<small>уже есть</small>' : on ? '' : G.over !== 'win' && i ? '<small>нужна победа</small>' : ''}</p>`; }).join('')}</div>`; };
-  const drawWhy = c => c.isStalemate() ? 'Пат: ходить некуда, но и шаха нет' : c.isThreefoldRepetition() ? 'Позиция повторилась в третий раз' : c.isInsufficientMaterial() ? 'Поставить мат больше нечем' : 'Пятьдесят ходов без взятий и ходов пешками';
+  const drawWhy = U.drawWhy = c => c.isStalemate() ? 'Пат: ходить некуда, но и шаха нет' : c.isThreefoldRepetition() ? 'Позиция повторилась в третий раз' : c.isInsufficientMaterial() ? 'Поставить мат больше нечем' : 'Пятьдесят ходов без взятий и ходов пешками';
 
   /* ---------- Кнопки ---------- */
   async function hintAct() {
@@ -271,7 +271,7 @@
     mnew: () => { const c = G.color; U.newGame(live() ? { mode: 'coach', coach: S().coach, lvl: G.lvl } : { mode: 'bot', bot: G.id, tc: G.clk && G.clk.tc.key }, c); },
     again: () => { const r = U.view === 'review' ? U.rev().rec : null; if (r) U.newGame(r.coach ? { mode: 'coach', coach: S().coach, lvl: S().live.lvl } : { mode: 'bot', bot: r.bot, tc: r.tc }, r.color === 'w' ? 'b' : 'w'); else U.newGame(live() ? { mode: 'coach', coach: S().coach, lvl: G.lvl } : { mode: 'bot', bot: G.id, tc: G.clk && G.clk.tc.key }, D.other(G.color)); },
     torev: () => { const g = G; if (!live()) warm(); U.go('review', { rec: g.rec, an: live() ? [] : g.an }); },
-    swap: () => { S().coach = S().coach === 'zahar' ? 'baron' : 'zahar'; D.save(); if (U.view === 'play') { if (live()) { G.coach = S().coach; keep(); $('#stop .nm b').textContent = COACHES[S().coach].name; talk(G.wait ? [D.onMove(S().coach, G.j, null, { fen: G.fens.at(-2), u: G.moves.at(-1) }), COACHES[S().coach].v.play.again] : D.playLine_(S().coach, 'play', 'quiet'), G.wait ? 'warn' : '', '', G.wait ? G.j.cls : ''); if (G.view != null) recall(); } else if (G.hint) talk(D.hintText(S().coach, G.hint)); else if (G.talk) hush(); } else if (U.view === 'puz') U.puzSwap(); else if (U.view === 'open_' || U.view === 'drill') U.learnSwap(); else if (U.revSwap) U.revSwap(); }
+    swap: () => { S().coach = S().coach === 'zahar' ? 'baron' : 'zahar'; D.save(); if (U.view === 'play') { if (live()) { G.coach = S().coach; keep(); $('#stop .nm b').textContent = COACHES[S().coach].name; talk(G.wait ? [D.onMove(S().coach, G.j, null, { fen: G.fens.at(-2), u: G.moves.at(-1) }), COACHES[S().coach].v.play.again] : D.playLine_(S().coach, 'play', 'quiet'), G.wait ? 'warn' : '', '', G.wait ? G.j.cls : ''); if (G.view != null) recall(); } else if (G.hint) talk(D.hintText(S().coach, G.hint)); else if (G.talk) hush(); } else if (U.view === 'puz') U.puzSwap(); else if (U.view === 'open_' || U.view === 'drill') U.learnSwap(); else if (U.view === 'basics') U.basicsSwap(); else if (U.revSwap) U.revSwap(); }
   });
   for (const k of ['prev', 'nextp', 'first', 'last', 'ply']) U.A[k] = (...a) => { const n = U.view === 'play' ? U.playNav : U.view === 'review' ? U.revNav : null; if (n && n[k]) n[k](...a); };
 })(globalThis.D);

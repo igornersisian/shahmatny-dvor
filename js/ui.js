@@ -118,5 +118,5 @@
   });
   let tipT; U.A.evtip = () => { const t = $('#evtip'); clearTimeout(tipT); t.classList.toggle('on'); tipT = setTimeout(() => t.classList.remove('on'), 4000); };
   U.A.flip = () => { if (U.board) { U.board.flip(); U.onFlip && U.onFlip(); } };
-  U.start = data => { D.load(data && data.S); U.theme(); U.go('home'); U.nav(); U.engine().catch(() => {}); };
+  U.start = data => { D.load(data && data.S); U.theme(); U.go(U.isNew() ? 'hello' : 'home'); U.nav(); U.engine().catch(() => {}); };
 })(globalThis.D);

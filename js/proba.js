@@ -37,7 +37,7 @@
         else if (paint[s] === 'ring' && c.boxShadow === 'none') fail(`${s} без рамки`);
       }
       for (const p of b.pcs) { if (p === (held && held.p)) { const r = p.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2 + (held.up || 0) * k; if (Math.abs(cx - held.x) > 1 || Math.abs(cy - held.y) > 1) fail(`${p.s} в руке не под курсором`); continue; }
-        const r = p.el.getBoundingClientRect(), [x, y] = b.xy(p.s); if (Math.abs(r.left - R.left - x * k) > .6 || Math.abs(r.top - R.top - y * k) > .6 || Math.abs(r.width - k) > .6) fail(`фигура ${p.s} не на месте`); }
+        const r = p.el.getBoundingClientRect(), [x, y] = b.xy(p.v || p.s); if (Math.abs(r.left - R.left - x * k) > .6 || Math.abs(r.top - R.top - y * k) > .6 || Math.abs(r.width - k) > .6) fail(`фигура ${p.s} не на месте`); }
     };
     const mv = document.createElement('style'); mv.textContent = '.pcw{transition:none!important}'; document.head.append(mv);
     const START = D.U.START, CHECK = 'rnb1kbnr/pppp1ppp/8/4p3/5PPq/8/PPPPP2P/RNBQKBNR w KQkq - 1 3';

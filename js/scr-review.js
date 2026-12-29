@@ -33,7 +33,7 @@
       for (const m of [...ms, ...R.back]) { m.T = await D.task(m, e, R.fens[m.i] === m.fen ? prev(m.i) : null); if (stale(t)) return; }
       const more = await missedMore(e, t, prev); if (stale(t)) return;
       R.keys = []; R.j.forEach((j, i) => { const mine = R.g[i].color === R.color; if (R.deep[i] || (mine && (j.cls === 'brill' || j.cls === 'great' || j.free)) || (!mine && (j.cls === 'blunder' || j.cls === 'miss')) || (op.ply > 1 && i === op.ply - 1)) R.keys.push(i); });
-      R.rec.acc = R.acc; R.rec.fams = [...new Set(ms.map(m => D.FAMILY[m.x.kind]))]; R.old = S().games.findIndex(x => x.t === R.rec.t) > 0; [...ms, ...R.back, ...more].forEach(m => D.addErr(m, m.T, R.rec.bot)); D.save(); D.keep = null; if (!e.val()) e.val(R.j.map(j => D.BAD.has(j.cls) || !j.x ? j : { ...j, x: { kind: j.x.kind } })); e.save(); bar(100); summary();
+      R.rec.acc = R.acc; if (!R.rec.duo) R.rec.fams = [...new Set(ms.map(m => D.FAMILY[m.x.kind]))]; R.old = S().games.findIndex(x => x.t === R.rec.t) > 0; if (!R.rec.duo) [...ms, ...R.back, ...more].forEach(m => D.addErr(m, m.T, R.rec.bot)); /* вдвоём ошибался не обязательно хозяин телефона */ D.save(); D.keep = null; if (!e.val()) e.val(R.j.map(j => D.BAD.has(j.cls) || !j.x ? j : { ...j, x: { kind: j.x.kind } })); e.save(); bar(100); summary();
     } catch (x) { if (!stale(t)) right(U.say(U.ENGERR, 'shocked')); if (D.debug) throw x; }
   }
   /* Мат в 2-3 хода или фигура, мимо которых прошли в уже выигранной партии: на оценку это почти не влияет, а найти полезно */
