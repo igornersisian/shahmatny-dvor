@@ -20,7 +20,7 @@
   }
   const row = (id, act, ic, name, sub, num = '') => `<button type="button" class="tile rowt" id="${id}" data-act="${act}"><span class="ti">${num || icon(ic)}</span><span><b>${name}</b><small>${sub}</small></span>${icon('next')}</button>`;
   U.screens.home = () => {
-    U.quiet(); const due = D.due().length, cur = S().cur, o = cur && U.oppOf(cur), n = cur && Math.ceil(cur.moves.length / 2), got = BOTS.reduce((s, b) => s + D.stars(b.id).filter(Boolean).length, 0), z = S().pz;
+    U.quiet(); const due = D.due().length, cur = U.lastSaved(), o = cur && U.oppOf(cur), n = cur && Math.ceil(cur.moves.length / 2), got = BOTS.reduce((s, b) => s + D.stars(b.id).filter(Boolean).length, 0), z = S().pz;
     U.app.innerHTML = `<main class="home"><header class="scene">${D.yard()}${D.yard(true)}<span class="sr">${U.mute()}${round('settings', 'Настройки', 'gear')}</span></header><div class="wrap"><h1>Шахматный двор</h1>
 ${cur ? `<button type="button" class="cont" data-act="cont"><span class="mug sm">${face(o.face)}</span><span><b>Продолжить партию</b><small>${esc(o.name)}, ${U.moves(n)}${cur.tc ? ', ' + D.tc(cur.tc).name : ''}</small></span>${icon('next')}</button>` : ''}
 ${today()}
@@ -43,10 +43,13 @@ ${S().games.length ? `<section><h2>Последние партии</h2><ul class
   const card = () => { const b = U.bot(pickId); return `<div class="talker"><span class="mug">${face(b.id)}</span><p class="bubble">${esc(D.LINES[b.id].hi[0])}</p></div><h2>${b.name}</h2><p class="lv">${D.rank(b.elo)}, примерно ${b.elo} Эло ${U.stars(b.id)}${rv(b.id)}</p><p class="ab">${b.about}</p>`; };
   const times = () => `<div class="tcs" role="radiogroup" aria-label="Время на партию">${D.TC.map(([k, n]) => `<button type="button" role="radio" aria-checked="${S().tc === k}" data-act="tc:${k}">${n}</button>`).join('')}</div>`;
   const colors = act => `<div class="cols" role="radiogroup" aria-label="Цвет">${[['w', 'Белые'], ['r', 'Случайно'], ['b', 'Чёрные']].map(([c, n]) => `<button type="button" role="radio" aria-checked="${col === c}" data-act="${act}:${c}" aria-label="${n}" title="${n}">${c === 'r' ? `<span class="half">${D.piece('k', 'w')}${D.piece('k', 'b')}</span>` : D.piece('k', c)}</button>`).join('')}</div>`;
+  /* Партия с этим соперником уже идёт: сначала предлагаем её, новую начнёт вторая кнопка */
+  const unfinished = (c, fresh) => { const n = Math.ceil(c.moves.length / 2);  return `<p class="unft"><b>Партия не доиграна</b><span>${U.moves(n)}, ты ${c.color === 'w' ? 'белыми' : 'чёрными'}${c.tc ? ', ' + D.tc(c.tc).name : ''}</span></p>${btn('cont:' + (c.mode === 'coach' ? 'coach' : c.bot), 'Продолжить', 'main')}${btn(fresh, 'Начать заново')}`; };
+  let anew = false; const goBot = () => { const c = !anew && U.saved(pickId); return c ? unfinished(c, 'anew:bots') : times() + colors('col') + btn('playbot', `Играть<i class="whom">: ${U.bot(pickId).short}</i>`, 'main'); };
   U.screens.bots = () => {
-    pickId = pickId || U.next().id;
-    U.app.innerHTML = `<main class="pickbot"><header class="bar">${round('home', 'Во двор', 'back')}<div class="ttl"><b>Соседи</b></div>${round('settings', 'Настройки', 'gear')}</header><div class="cols2"><aside><div id="card">${card()}</div><div class="go">${times()}${colors('col')}${btn('playbot', `Играть<i class="whom">: ${U.bot(pickId).short}</i>`, 'main')}</div>${S().cur ? '<p class="muted sm">Незаконченная партия пропадёт.</p>' : ''}</aside>
-<div class="roster">${GROUPS.map((g, k) => `<section><h2>${g}</h2><div class="grid" role="radiogroup" aria-label="${g}">${BOTS.filter(b => b.group === k).map(b => `<button type="button" role="radio" aria-checked="${b.id === pickId}" class="bc" id="bot-${b.id}" data-act="pick:${b.id}"><span class="mug">${face(b.id)}</span><b>${b.short}</b><i class="elo">≈ ${b.elo} Эло</i><small>${b.tag}</small>${U.stars(b.id)}${rv(b.id)}</button>`).join('')}</div></section>`).join('')}
+    pickId = pickId || (S().cur && U.saved(S().cur.bot) ? S().cur.bot : U.next().id);
+    U.app.innerHTML = `<main class="pickbot"><header class="bar">${round('home', 'Во двор', 'back')}<div class="ttl"><b>Соседи</b></div>${round('settings', 'Настройки', 'gear')}</header><div class="cols2"><aside><div id="card">${card()}</div><div class="go" id="go">${goBot()}</div></aside>
+<div class="roster">${GROUPS.map((g, k) => `<section><h2>${g}</h2><div class="grid" role="radiogroup" aria-label="${g}">${BOTS.filter(b => b.group === k).map(b => `<button type="button" role="radio" aria-checked="${b.id === pickId}" class="bc" id="bot-${b.id}" data-act="pick:${b.id}"><span class="mug">${face(b.id)}</span><b>${b.short}</b><i class="elo">≈ ${b.elo} Эло</i><small>${U.saved(b.id) ? '<em class="unf">Не доиграна</em>' : b.tag}</small>${U.stars(b.id)}${rv(b.id)}</button>`).join('')}</div></section>`).join('')}
 <p class="muted sm">Эло примерный: соседи много играли между собой и с движком, у которого рейтинг известен. У живых игроков на разных сайтах он немного другой.</p><p class="muted sm">Три звезды: победа, победа без возвратов хода, победа без подсказок. Разберёшь победу и исправишь ошибки, появится отметка «Разобрано».</p></div></div></main><div id="sheet"></div>`;
   };
   /* ---------- Партия с коучем ---------- */
@@ -56,7 +59,7 @@ ${S().games.length ? `<section><h2>Последние партии</h2><ul class
 <div class="two" role="radiogroup" aria-label="Коуч">${Object.values(COACHES).map(c => `<button type="button" role="radio" aria-checked="${S().coach === c.id}" class="pick p-${c.id}" id="coach-${c.id}" data-act="coach:${c.id}">${face(c.id, S().coach === c.id ? 'happy' : '')}<b>${c.name}</b><small>${c.tag}</small></button>`).join('')}</div>
 <h2>Как играет</h2><div class="lvls" role="radiogroup" aria-label="Сила">${LVL.map(([n, e], i) => `<button type="button" role="radio" aria-checked="${l.lvl === i}" data-act="lvl:${i}">${n}<small>≈ ${e} Эло</small></button>`).join('')}</div>
 <h2>Как помогает</h2>${U.tog('ltog:stop', l.stop, 'Останавливать на ошибке', 'Скажет, что не так, и предложит вернуть ход')}${U.tog('ltog:warn', l.warn, 'Предупреждать об угрозах', 'Покажет стрелкой, на что нацелился')}${U.tog('ltog:bar', l.bar, 'Шкала, у кого перевес')}
-<div class="go">${colors('ccol')}${btn('playcoach', 'Начать партию', 'main')}</div>${S().cur ? '<p class="muted sm">Незаконченная партия пропадёт.</p>' : ''}</div></main><div id="sheet"></div>`;
+<div class="go" id="go">${!anew && U.saved('coach') ? unfinished(U.saved('coach'), 'anew:coachset') : colors('ccol') + btn('playcoach', 'Начать партию', 'main')}</div></div></main><div id="sheet"></div>`;
   };
   const again = (f, id) => { const y = globalThis.scrollY || 0; U.screens[f](); globalThis.scrollTo && scrollTo(0, y); const e = id && $(id); e && e.focus({ preventScroll: true }); };
 
@@ -71,12 +74,12 @@ ${S().games.length ? `<section><h2>Последние партии</h2><ul class
     const rec = { t: Date.now(), bot: null, name, color: me, moves: g.moves, start: g.fens[0] === U.START ? null : g.fens[0], res }; D.addGame(rec); U.go('review', { rec });
   }
   Object.assign(U.A, {
-    bots: () => U.go('bots'), coachset: () => U.go('coachset'), import: importSheet, doimport: doImport, sample: () => { $('#pgn').value = SAMPLE; U.A.side('w'); },
+    bots: () => { anew = false; U.go('bots'); }, coachset: () => { anew = false; U.go('coachset'); }, anew: f => { anew = true; again(f, f === 'bots' ? '[data-act=playbot]' : '[data-act=playcoach]'); }, import: importSheet, doimport: doImport, sample: () => { $('#pgn').value = SAMPLE; U.A.side('w'); },
     side: c => { imp = c; $$('.sheet .seg button').forEach(b => b.setAttribute('aria-checked', b.dataset.act === 'side:' + c)); },
-    pick: id => { pickId = id; $$('.bc').forEach(b => b.setAttribute('aria-checked', b.id === 'bot-' + id)); $('#card').innerHTML = card(); $('[data-act=playbot] .whom').textContent = ': ' + U.bot(id).short; },
+    pick: id => { pickId = id; anew = false; $('#go').innerHTML = goBot(); $$('.bc').forEach(b => b.setAttribute('aria-checked', b.id === 'bot-' + id)); $('#card').innerHTML = card(); },
     col: c => { col = c; again('bots', `[data-act="col:${c}"]`); }, ccol: c => { col = c; again('coachset', `[data-act="ccol:${c}"]`); },
     coach: id => { S().coach = id; D.save(); again('coachset', '#coach-' + id); }, lvl: i => { S().live.lvl = +i; D.save(); again('coachset', `[data-act="lvl:${i}"]`); },
     ltog: k => { S().live[k] = !S().live[k]; D.save(); again('coachset', `[data-act="ltog:${k}"]`); },
-    playbot: () => { const bot = pickId; pickId = null; U.newGame({ mode: 'bot', bot, tc: S().tc }, col); }, tc: k => { S().tc = k; D.save(); $$('.tcs button').forEach(b => b.setAttribute('aria-checked', b.dataset.act === 'tc:' + k)); }, playcoach: () => U.newGame({ mode: 'coach', coach: S().coach, lvl: S().live.lvl }, col), open: i => U.go('review', { rec: S().games[+i] })
+    playbot: () => { const bot = pickId; pickId = null; anew = false; U.newGame({ mode: 'bot', bot, tc: S().tc }, col); }, tc: k => { S().tc = k; D.save(); $$('.tcs button').forEach(b => b.setAttribute('aria-checked', b.dataset.act === 'tc:' + k)); }, playcoach: () => U.newGame({ mode: 'coach', coach: S().coach, lvl: S().live.lvl }, col), open: i => U.go('review', { rec: S().games[+i] })
   });
 })(globalThis.D);

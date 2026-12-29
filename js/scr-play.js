@@ -9,17 +9,22 @@
 
   U.newGame = (o, color) => {
     if (color === 'r') color = Math.random() < .5 ? 'w' : 'b';
-    G = setup(o); G.color = color; S().cur = null; D.save(); U.go('play');
+    stash(keyOf(o)); delete S().park[keyOf(o)]; G = setup(o); G.color = color; S().cur = null; D.save(); U.go('play');
     if (live()) talk(D.playLine_(S().coach, 'play', 'hi')); else { startClock(); D.newTalk(); const last = S().games[0]; botSay(last && last.bot === G.bot.id ? 'again' : 'hi'); }
     if (G.chess.turn() !== color) reply(); else warm();
   };
   /* Новая партия с позиции, до которой дошли в старой: из разбора и после конца партии */
   U.playAt = (o, color, start, moves) => {
-    G = setup({ ...o, start }); G.color = color; G.backs = o.fresh ? 0 : 1; for (const u of moves) push(D.mv(G.chess, u)); if (G.chess.isGameOver()) return; if (live()) S().coach = o.coach || S().coach; keep(); U.go('play');
+    stash(keyOf(o)); delete S().park[keyOf(o)]; G = setup({ ...o, start }); G.color = color; G.backs = o.fresh ? 0 : 1; for (const u of moves) push(D.mv(G.chess, u)); if (G.chess.isGameOver()) return; if (live()) S().coach = o.coach || S().coach; keep(); U.go('play');
     startClock(); if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); seed(); } else { if (o.fresh) D.newTalk(); botSay(o.fresh ? 'hi' : 'back'); } if (G.chess.turn() !== color) reply(); else warm();
   };
-  U.resume = () => {
-    const c = S().cur; if (!c) return; G = setup(c); G.color = c.color; G.hints = c.hints; G.backs = c.backs; G.back = c.back || []; for (const u of c.moves) push(D.mv(G.chess, u)); if (live()) S().coach = c.coach || S().coach;
+  /* Недоигранная партия с каждым соперником своя: начал с другим, прежняя ждёт. S().cur: последняя, S().park: остальные */
+  const keyOf = c => c.mode === 'coach' ? 'coach' : c.bot, began = c => c && c.moves.length > (c.color === 'b' ? 1 : 0);
+  const stash = key => { const c = S().cur; if (began(c) && keyOf(c) !== key) S().park[keyOf(c)] = { ...c, t: Date.now() }; };
+  U.saved = key => { const c = S().cur; return c && keyOf(c) === key ? began(c) ? c : null : S().park[key] || null; };
+  U.lastSaved = () => began(S().cur) ? S().cur : Object.values(S().park).sort((a, b) => b.t - a.t)[0] || null;
+  U.resume = key => {
+    const c = key ? U.saved(key) : U.lastSaved(); if (!c) return; stash(keyOf(c)); delete S().park[keyOf(c)]; S().cur = c; D.save(); G = setup(c); G.color = c.color; G.hints = c.hints; G.backs = c.backs; G.back = c.back || []; for (const u of c.moves) push(D.mv(G.chess, u)); if (live()) S().coach = c.coach || S().coach;
     U.go('play'); startClock(); if (live()) talk(D.playLine_(S().coach, 'play', 'quiet')); else botSay('mid'); if (G.chess.turn() !== G.color) reply(); else { warm(); if (live()) seed(); }
   };
   const seed = () => { const g = G, t = U.token, k = G.fens.length - 1; U.engine().then(() => flush(G.an[k])).then(a => { if (g === G && !stale(t) && G.fens.length - 1 === k) bar(a, k); }).catch(() => {}); }; // шкала сразу после возвращения к партии
@@ -39,7 +44,7 @@
     $('.table').dataset.need = live() ? 270 : 128; $('.table').classList.toggle('vs', !live()); $('.table').classList.toggle('slim', live()); // с коучем на телефоне полоски игроков тоньше: место нужнее словам
     /* Кто говорит, должно быть видно сразу: на широком экране портрет с облачком справа, на телефоне то же самое над доской */
     $('#right').innerHTML = `${live() ? '<div id="talk"></div>' : `<div class="talker"><span class="mug">${oppFace()}</span><p class="bubble" id="bsay" aria-live="polite"></p><p class="who"><b>${G.bot.name}</b><span>${G.sub}</span></p></div>`}${G.clk ? `<div class="lclk">${clock(1)}${clock(0)}</div>` : ''}<p class="opn" id="opn" hidden></p><div class="moves" id="moves" aria-label="Ходы партии"></div>${live() ? '' : '<div class="tipbox"><div id="talk" class="b"></div></div>'}<div id="panel"></div>`;
-    U.mkBoard({ flipped: G.color === 'b', onMove: myMove, onTouch: () => G.view != null && !canFrom() });
+    U.mkBoard({ flipped: G.color === 'b', onMove: myMove, onTouch: () => G.view != null && !canFrom(), onPre: panel });
     show({ still: true }); if (live() && S().live.bar) U.ebar(50);
   };
   U.onFlip = () => { if (U.view === 'play') gauge(); };
@@ -47,7 +52,7 @@
   function show(o = {}) {
     const n = G.view == null ? G.moves.length : G.view, last = n ? G.moves[n - 1] : null, b = U.board, at = last && last.slice(2, 4), k = live() ? G.cls[n - 1] : null;
     b.set(G.fens[n], { last, keep: true, still: o.still, badges: k && at ? { [at]: k } : {} });
-    const mine = myTurn(); b.allow(mine || canFrom() ? G.color : null, !G.over && !G.wait && G.view == null && !live() ? G.color : null);
+    const mine = myTurn(); if (G.view != null) b.pre = null; b.allow(mine || canFrom() ? G.color : null, !G.over && !G.wait && G.view == null && G.chess.turn() !== G.color ? G.color : null);
     for (const [id, c] of [['#tk0', G.color], ['#tk1', D.other(G.color)]]) $(id).innerHTML = U.taken(G.fens[n], c, G.caps.slice(0, n));
     $('#moves').innerHTML = U.list(G.sans, n, live() ? G.cls : null); U.scrollList();
     $('#turn').textContent = G.over ? '' : G.view != null ? `Ход ${n} из ${G.moves.length}` : mine && !G.clk ? 'Твой ход' : ''; $('#turn').classList.toggle('on', mine);
@@ -88,7 +93,7 @@
     const go = (a, t, c = '', ic = '') => btn(a, t, 'fit ' + c, ic), prev = tool('prev', 'Назад', 'back', '', n < 1), next = tool('nextp', 'Вперёд', 'next', '', G.view == null);
     $('#panel').innerHTML = `<nav class="tools${G.view != null || G.over ? ' mix' : ''}">${G.view != null ? prev + next + go('from', 'Играть отсюда' + cost(1), 'main') + go('tolive', G.over ? 'К концу' : 'К партии')
       : G.over ? prev + go('torev', 'Разобрать партию', 'main') + go('again', 'Реванш') + tool('menu', 'Ещё', 'more')
-      : tool('hint', (G.hint ? 'Показать' : 'Подсказка') + cost(2), 'bulb', G.hint ? 'hot' : '', !myTurn()) + tool('undo', 'Вернуть' + cost(1), 'undo', '', !can && !G.wait) + prev + (G.cut ? tool('uncut', 'Как было', 'retry', 'hot') : next) + tool('menu', 'Ещё', 'more')}</nav>`;
+      : tool('hint', (G.hint ? 'Показать' : 'Подсказка') + cost(2), 'bulb', G.hint ? 'hot' : '', !myTurn()) + (U.board && U.board.q.length ? tool('unpre', 'Отменить', 'close', 'hot') : tool('undo', 'Вернуть' + cost(1), 'undo', '', !can && !G.wait)) + prev + (G.cut ? tool('uncut', 'Как было', 'retry', 'hot') : next) + tool('menu', 'Ещё', 'more')}</nav>`;
   }
   const paint = x => { const e = $('#talk'); if (e) e.innerHTML = x ? U.say(...x) : ''; if (!x || !live()) return; U.tuck(); if (document.documentElement.classList.contains('wide')) { G.tall = Math.max(G.tall || 0, Math.min(e.offsetHeight || 0, 220)); e.style.minHeight = G.tall + 'px'; } }; // место под реплику только растёт, список ходов не скачет назад
   /* Реплика принадлежит текущей позиции: если сейчас открыт старый ход, она подождёт возвращения */
@@ -123,12 +128,12 @@
     U.engine().then(e => { if (stale(t)) return; if (live()) { if (!G.an[i]) G.an[i] = e.analyse(G.fens[i], { nodes: 300000, multipv: 3, prio: 3 }); } else G.fens.forEach((f, j) => { if (!G.an[j]) G.an[j] = D.terminal(f) ? Promise.resolve(null) : e.analyse(f, { nodes: D.NODES, multipv: 2, prio: 0 }); }); }).catch(() => {});
   }
   const flush = l => l && (async a => { a = await a; return a && !a.dropped && a.lines.length ? a : null; })(l);
-  function myMove(u, sure) {
+  function myMove(u, sure, spent) {
     const from = canFrom(); if (!from && !myTurn()) return;
     if (S().confirm && !sure) { // показываем ход на доске и ждём подтверждения
       const c = new Chess(from ? G.fens[G.view] : G.fens.at(-1)); D.mv(c, u); G.ask = u; U.board.set(c.fen(), { last: u }); U.board.allow(null); panel(); return;
     }
-    G.ask = null; if (from) trim(G.view); else G.cut = null; const at = Date.now(), m = apply(u); if (live()) { const over = finish(); if (!over) { show(); coachMove(m, at); } return; }
+    G.ask = null; if (from) trim(G.view); else G.cut = null; const at = Date.now(), m = apply(u, spent); if (live()) { const over = finish(); if (!over) { show(); coachMove(m, at); } return; }
     if (finish()) return; show(); if (G.moves.length - (G.saidAt || 0) > 3) $$('.bubble').forEach(e => e.classList.add('old')); seen(m); if (G.talk) hush(); reply(m);
   }
   async function reply(prev) {
@@ -138,8 +143,12 @@
     const u = await D.botMove(G.bot, G.fens[n], e), nx = new Chess(G.fens[n]), mm = D.mv(nx, u), back = prev && prev.captured && mm.to === prev.to;
     await U.wait((k ? plan : back ? 260 : 380 + Math.random() * 420) - (Date.now() - t0)); if (stale(t) || n !== G.moves.length || G.over) return; G.think = false; if (k && k.running && plan >= left) return flag(G.chess.turn());
     const was = G.view != null, m = apply(u, k ? plan : null); if (finish()) return; show(); if (was) recall();
-    if (live()) { warm(); return after(n); } warm(); chatter(m, n);
-    const p = U.board.takePre(); if (p) { await U.wait(90); if (!stale(t) && myTurn()) myMove(p); }
+    warm(); if (live()) { if (await ahead(t)) G.gave = 0; else if (!stale(t)) after(n); return; } chatter(m, n); ahead(t);
+  }
+  /* Ход, сделанный заранее: соперник ответил, и он играется сам. С часов снимает ровно десятую секунды */
+  async function ahead(t) {
+    const b = U.board; if (!b.q.length) return false; await U.wait(100); if (stale(t) || !myTurn()) { b.pre = null; return false; }
+    const u = b.takePre(); if (!u) { panel(); return false; } myMove(u, true, 100); return true;
   }
   /* Реплика соседа зависит от того, что случилось на доске. Сначала редкие события, потом обычные, просто так говорит реже всего */
   const once = (k, p, o) => { G.did = G.did || {}; return !G.did[k] && (G.did[k] = 1) && botSay(k, p, o); };
@@ -169,7 +178,7 @@
     let [b, a] = await look(0); if (stale(t)) return; if (!b) [b, a] = await look(250000); if (stale(t) || !b || !b.lines.length || !a.lines.length) { G.busy = false; if (!stale(t)) reply(m); return; }
     const op = D.openingOf(G.fens), o = { book: op.known[i], prevLoss: G.gave, prevTo: i ? G.moves[i - 1].slice(2, 4) : null, prevTook: i && /x/.test(G.sans[i - 1]) }; let j = D.judge(G.fens[i], G.moves[i], b, a, o);
     if (['mistake', 'blunder', 'miss'].includes(j.cls)) { [b, a] = await look(600000); if (stale(t)) return; j = D.judge(G.fens[i], G.moves[i], b, a, o); } // прежде чем ругать, считаем глубже
-    G.busy = false; G.cls[i] = j.cls; bar(a, i + 1); G.mood = j.cls === 'great' || j.cls === 'brill' ? 'proud' : j.cls === 'best' ? 'happy' : j.cls === 'inaccuracy' ? 'think' : '';
+    G.busy = false; G.cls[i] = j.cls; bar(a, i + 1); if (!G.an[i + 1] && !D.terminal(G.fens[i + 1])) G.an[i + 1] = Promise.resolve(a); G.mood = j.cls === 'great' || j.cls === 'brill' ? 'proud' : j.cls === 'best' ? 'happy' : j.cls === 'inaccuracy' ? 'think' : '';
     if (['mistake', 'blunder', 'miss'].includes(j.cls) && S().live.stop) {
       G.wait = true; G.j = j; G.ja = [b, a]; G.view = null; D.play('bad'); show(); gauge(); talk([D.onMove(co, j, null, { fen: G.fens[i], u: G.moves[i] }), COACHES[co].v.play.again], j.cls === 'blunder' ? 'shocked' : 'warn', '', j.cls);
       if (D.LOSES.has(j.x.kind) && j.x.replyPv[0]) U.board.marks({}, [[j.x.replyPv[0], 'bad']]); return;
@@ -199,11 +208,14 @@
     show(); D.play(res === 'win' ? 'win' : res === 'loss' ? 'lose' : 'draw');
     const co = S().coach; let say1 = live() ? D.playLine_(co, 'play', res === 'loss' ? 'lose' : res) : D.botLine(G.bot, res === 'draw' ? 'draw' : (res === 'win' ? 'lose' : 'win') + (flag ? 'T' : '')) || D.botLine(G.bot, res === 'win' ? 'lose' : 'win'); for (let i = 0; i < 12 && !live() && how && /мат(?![а-яё])|мата/i.test(say1); i++) say1 = D.botLine(G.bot, res === 'win' ? 'lose' : 'win'); if (!live() && say1) speak(say1);
     const why = resigned ? 'Партия сдана' : how === 'flagme' ? 'У тебя вышло время' : how === 'flaghim' ? 'У соперника вышло время' : how === 'flag0' ? 'Время вышло, но поставить мат сопернику нечем' : res === 'draw' ? drawWhy(c) : `Мат на ${Math.ceil(G.moves.length / 2)}-м ходу`; if (live()) { talk(resigned ? 'Бывает. Разберём, где повернулось.' : say1, res === 'loss' ? resigned ? 'sad' : 'happy' : res === 'win' ? 'shocked' : 'calm'); gauge(); } else hush();
-    const g = G, box = () => { if (G === g && U.view === 'play' && G.view == null) $('#over').innerHTML = `<div class="res" role="dialog" aria-label="Итог партии">${U.round('hideover', 'Скрыть', 'close')}<span class="mug big">${live() ? face(co, res === 'loss' ? 'happy' : 'shocked') : face(G.id)}</span><h2>${{ win: 'Победа!', loss: 'Поражение', draw: 'Ничья' }[res]}</h2><p class="muted">${why}</p><p class="q">${esc(live() && resigned ? COACHES[co].v.play.leave[0] && 'Бывает. Разберём, где повернулось.' : say1)}</p>${U.dayLine(G.dayl)}${live() ? '' : starRows()}<div class="acts big col">${btn('torev', 'Разобрать партию', 'main')}</div><div class="acts big">${btn('again', 'Реванш')}${btn(live() ? 'coachset' : 'bots', live() ? 'Другая сила' : 'Другой сосед')}</div></div>`; }; if (resigned || flag || !U.endPause) box(); else setTimeout(box, U.endPause); // сначала видно сам мат, потом итог
+    const g = G, t = U.token; g.gist = null; U.engine().then(e => D.sketch({ fens: g.fens, moves: g.moves, sans: g.sans, an: g.an, cls: live() ? g.cls : null, color: g.color }, e, () => !stale(t) && G === g)).then(s => { if (!s || G !== g) return; g.gist = { rows: D.gistRows(s.count), x: D.plot(s, res, how || (c.isStalemate() ? 'pat' : '')) }; const e = $('#gist'); if (e) e.innerHTML = gist(); }).catch(() => { const e = $('#gist'); if (e) e.remove(); });
+    const box = () => { if (G === g && U.view === 'play' && G.view == null) $('#over').innerHTML = `<div class="res" role="dialog" aria-label="Итог партии">${U.round('hideover', 'Скрыть', 'close')}<div class="rh">${live() ? '' : `<span class="mug">${face(G.id)}</span>`}<span><h2>${{ win: 'Победа!', loss: 'Поражение', draw: 'Ничья' }[res]}</h2><p class="muted">${why}</p></span></div><div id="gist" aria-live="polite">${gist()}</div>${U.dayLine(G.dayl)}${live() ? '' : starRows()}<div class="acts big col">${btn('torev', 'Разобрать партию', 'main')}</div><div class="acts big">${btn('again', 'Реванш')}${btn(live() ? 'coachset' : 'bots', live() ? 'Другая сила' : 'Другой сосед')}</div></div>`; }; if (resigned || flag || !U.endPause) box(); else setTimeout(box, U.endPause); // сначала видно сам мат, потом итог
     return true;
   }
+  /* Коуч сразу говорит, как шла партия, и прикидывает оценки ходов */
+  const gist = () => { const co = S().coach, s = G.gist, ph = s && D.gistSay(co, s.x); return `<div class="gs g-${co}"><span class="mug sm">${face(co, s ? G.over === 'loss' ? 'calm' : 'happy' : 'think')}</span><p class="gsay">${s ? ph.map(esc).join(' ') : 'Прикидываю, как прошла партия.'}</p></div>${s ? `<ul class="gn10">${s.rows.map(([k, n]) => `<li title="${D.CLS[k][0]}">${D.badge(k)}<b>${n}</b><small>${D.CLS[k][0]}</small></li>`).join('')}</ul><p class="muted sm">Твои ходы, примерно. После разбора числа могут измениться.</p>` : ''}`; };
   /* Каждая звезда со своим условием: получена, была раньше или нет */
-  const starRows = () => { const l = lit(), had = G.had || D.stars(G.id); return `<div class="sts">${['Победа', 'Без возвратов хода', 'Без подсказок'].map((t, i) => { const on = l[i], old = !on && had[i]; return `<p class="${on ? 'y' : ''}">${star(on || old)}<span>${t}${old ? ', уже есть' : on ? '' : G.over !== 'win' && i ? ', нужна победа' : ''}</span></p>`; }).join('')}</div>`; };
+  const starRows = () => { const l = lit(), had = G.had || D.stars(G.id); return `<div class="sts">${['Победа', 'Без возвратов', 'Без подсказок'].map((t, i) => { const on = l[i], old = !on && had[i]; return `<p class="${on ? 'y' : ''}">${star(on || old)}<span>${t}</span>${old ? '<small>уже есть</small>' : on ? '' : G.over !== 'win' && i ? '<small>нужна победа</small>' : ''}</p>`; }).join('')}</div>`; };
   const drawWhy = c => c.isStalemate() ? 'Пат: ходить некуда, но и шаха нет' : c.isThreefoldRepetition() ? 'Позиция повторилась в третий раз' : c.isInsufficientMaterial() ? 'Поставить мат больше нечем' : 'Пятьдесят ходов без взятий и ходов пешками';
 
   /* ---------- Кнопки ---------- */
@@ -235,7 +247,7 @@
     if (live()) { if (c.talk) talk(...c.talk); evalNow(); } else hush(); if (!G.wait) { if (G.chess.turn() !== G.color) reply(); else warm(); }
   }
   function undo() {
-    if (unask()) return;
+    if (unask()) return; if (U.board.q.length) { U.board.pre = null; return; }
     if (G.over || !G.moves.length) return; const w = G.wait, mine = G.chess.turn() === G.color, k = w ? 1 : mine ? 2 : 1; if (mine && !w && G.moves.length < 2) return;
     if (w && G.j && G.ja) { const m = { fen: G.fens.at(-2), u: G.moves.at(-1), b: G.ja[0], a: G.ja[1] }, i = G.moves.length - 2; D.task(m, U.eng && U.eng(), i >= 0 ? { fen: G.fens[i], u: G.moves[i] } : null).then(T => { D.addErr(m, T, null); D.save(); }).catch(() => {}); } taken(G.moves.length - k);
     U.token++; G.cut = null; G.wait = G.busy = G.think = false; for (let i = 0; i < k; i++) { G.chess.undo(); G.moves.pop(); G.sans.pop(); G.caps.pop(); G.fens.pop(); }
@@ -250,7 +262,7 @@
   U.settingsExtra = () => U.view === 'play' && G && live() ? U.tog('stog:stop', S().live.stop, 'Останавливать на ошибке') + U.tog('stog:warn', S().live.warn, 'Предупреждать об угрозах') : '';
   const menu = () => U.sheet(`<h2>Партия</h2><div class="menu">${btn('mflip', 'Перевернуть доску', '', 'flip')}${G.over ? '' : btn('resign', 'Сдаться', '', 'flag')}${btn('mnew', 'Начать заново', '', 'retry')}${btn('look2', 'Доска и фигуры', '', 'board')}${btn('settings', 'Настройки', '', 'gear')}${btn('home', 'Выйти во двор', '', 'back')}</div>${G.over ? '' : '<p class="muted sm">Если выйти во двор, партия сохранится.</p>'}`);
   Object.assign(U.A, {
-    cont: U.resume, hint: hintAct, undo, menu, from: fromHere, uncut, mflip: () => { U.close(); U.A.flip(); }, tolive: () => look(1e4), hideover: () => { $('#over').innerHTML = ''; },
+    cont: k => U.resume(typeof k === 'string' ? k : ''), unpre: () => { U.board.pre = null; }, hint: hintAct, undo, menu, from: fromHere, uncut, mflip: () => { U.close(); U.A.flip(); }, tolive: () => look(1e4), hideover: () => { $('#over').innerHTML = ''; },
     yes: () => { const u = G.ask; if (u) { G.ask = null; myMove(u, true); } }, no: unask,
     stog: k => { S().live[k] = !S().live[k]; D.save(); U.A.settings(); },
     leave: () => { if (!G.wait) return; G.wait = false; G.view = null; G.fb = null; show(); talk(D.playLine_(S().coach, 'play', 'leave')); reply(); },

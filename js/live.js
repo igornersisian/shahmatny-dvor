@@ -93,7 +93,7 @@
     const x = BAD.has(cls) ? explain(fen, u, b, a) : null;
     if (cls === 'mistake' && LOSES.has(x.kind) && x.net <= -5) cls = 'blunder'; // отдать ладью или ферзя: всегда зевок
     if ((cls === 'mistake' || cls === 'blunder') && !end && /^missed/.test(x.kind) && D.val(a.lines[0]) <= -150) cls = 'miss'; // мог взять больше, но перевес остался
-    return { cls, free, sac, mateIn: !end && a.lines[0].mate < 0, loss, felt: same || o.book ? 0 : end ? loss : D.felt(loss, b.lines[0], a.lines[0]), same, wb, wa, end, x, mer: BAD.has(cls) || end ? [] : merits(fen, u, a && a.lines[0] ? [u, ...a.lines[0].pv] : [u], { prevTook: o.prevTook ? o.prevTo : null }) };
+    return { cls, free, sac, mateIn: !end && a.lines[0].mate < 0, loss, felt: same || o.book ? 0 : end ? loss : D.felt(loss, b.lines[0], a.lines[0]), same, wb, wa, end, x, mer: BAD.has(cls) || end || o.light ? [] : merits(fen, u, a && a.lines[0] ? [u, ...a.lines[0].pv] : [u], { prevTook: o.prevTook ? o.prevTo : null }) };
   }
   /* Угроза стороне, которая сейчас ходит: мат в один ход или выгодное взятие */
   function menace(fen) {
