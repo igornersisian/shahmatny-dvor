@@ -229,3 +229,4 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 
 /* Показ перед окончанием: заголовок сцены и сколько их всего */
 .dmo b{font-size:17px}.dmo .ic{color:var(--teal-ink)}.dmo.bad .ic{color:var(--bad)}.dots{margin-left:auto;gap:6px!important}.pzh .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.pzh .dots i.on{background:var(--teal)}
+.res{box-shadow:0 0 0 1px var(--line),0 10px 40px #120d1759}:root:not(.wide) .res{position:fixed;left:0;right:0;bottom:0;z-index:9;margin:0 auto;width:min(100%,480px);max-height:calc(100dvh - 60px);border-radius:26px 26px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom))}
