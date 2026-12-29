@@ -45,8 +45,8 @@
     const o = O, clean = o.mem && !o.bad; o.st = 'done'; U.board.allow(null); S().learn[o.l.id] = Math.max(done(o.l.id), clean ? 2 : 1); D.save(); const day = D.markDay(); D.play('good'); paintO([o.mem ? clean ? V().clean : V().slip(o.bad) : V().end, polite(o.l.e)], clean ? 'proud' : 'happy', U.dayLine(day));
   }
   function playO() {
-    const o = O, go = () => { const b = U.next(); U.playAt({ mode: 'bot', bot: b.id, tc: '0', fresh: 1 }, o.l.c, null, o.u.slice()); }, had = S().cur;
-    if (had && had.moves.length > 1) { O.go = go; U.sheet(`<h2>Начать партию?</h2><p>Незаконченная партия пропадёт.</p><div class="acts big">${btn('oplay2', 'Играть', 'main')}${btn('close', 'Отмена')}</div>`); } else go();
+    const o = O, b = U.next(), go = () => U.playAt({ mode: 'bot', bot: b.id, tc: '0', fresh: 1 }, o.l.c, null, o.u.slice());
+    if (U.saved(b.id)) { O.go = go; U.sheet(`<h2>Начать новую партию?</h2><p>${esc(b.name)}: прошлая партия не доиграна. Новая её заменит.</p><div class="acts big">${btn('oplay2', 'Играть', 'main')}${btn('close', 'Отмена')}</div>`); } else go();
   }
 
   /* ---------- Окончания ---------- */

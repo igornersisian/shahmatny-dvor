@@ -53,7 +53,7 @@
     const n = G.view == null ? G.moves.length : G.view, last = n ? G.moves[n - 1] : null, b = U.board, at = last && last.slice(2, 4), k = live() ? G.cls[n - 1] : null;
     b.set(G.fens[n], { last, keep: true, still: o.still, badges: k && at ? { [at]: k } : {} });
     const mine = myTurn(); if (G.view != null) b.pre = null; b.allow(mine || canFrom() ? G.color : null, !G.over && !G.wait && G.view == null && G.chess.turn() !== G.color ? G.color : null);
-    for (const [id, c] of [['#tk0', G.color], ['#tk1', D.other(G.color)]]) $(id).innerHTML = U.taken(G.fens[n], c, G.caps.slice(0, n));
+    for (const [id, c] of [['#tk0', G.color], ['#tk1', D.other(G.color)]]) { const e = $(id); e.innerHTML = U.taken(G.fens[n], c, G.caps.slice(0, n)); e.parentNode.classList.toggle('many', e.querySelectorAll('.pc').length > 7); }
     $('#moves').innerHTML = U.list(G.sans, n, live() ? G.cls : null); U.scrollList();
     $('#turn').textContent = G.over ? '' : G.view != null ? `Ход ${n} из ${G.moves.length}` : mine && !G.clk ? 'Твой ход' : ''; $('#turn').classList.toggle('on', mine);
     { const nm = D.openingOf(G.fens.slice(0, n + 1)).name, s = $('#sub'), e = $('#opn'); if (e) { e.textContent = nm; e.hidden = !nm; } s.innerHTML = `<span class="s-w">${G.sub}</span><span class="s-n">${nm || G.sub}</span>`; s.classList.toggle('on', !!nm); }
@@ -117,7 +117,7 @@
   }
   function botSay(k, p = 1, o = '') { if (live() || Math.random() > p) return false; const t = $('#bsay') && D.botLine(G.bot, k, o); if (!t) return false; speak(t); return true; }
   /* Фраза остаётся в облачке до следующей, старая бледнеет. Место под облачко занято всегда, поэтому доска не прыгает */
-  const speak = t => { G.saidAt = G.moves.length; $$('.bubble').forEach(e => { e.textContent = t; e.classList.toggle('sm', t.length > 48); e.classList.remove('pop', 'old', 'nil'); void e.offsetWidth; e.classList.add('pop'); }); };
+  const speak = t => { G.saidAt = G.moves.length; $$('.bubble').forEach(e => { e.textContent = t; e.classList.toggle('sm', t.length > 42); e.classList.remove('pop', 'old', 'nil'); void e.offsetWidth; e.classList.add('pop'); }); };
 
   /* ---------- Ходы ---------- */
   function apply(u, spent) {
