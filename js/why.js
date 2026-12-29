@@ -125,5 +125,6 @@
   /* Две причины вместе: главная и ещё одна про другое */
   const GROUP = { castle: 'k', room: 'k', thencastle: 'k', luft: 'k', kfile: 'k', attack: 'a', threat: 'a', fork: 'a', kick: 'a', press: 'a', pin: 'a', matethreat: 'a', check: 'a', aim: 'a', centre: 'c', break: 'c', prep: 'c', pawntrade: 'c', develop: 'd', wide: 'd', ncentre: 'd', outpost: 'd', route: 'd', control: 'd', opens: 'o', makeway: 'o', fian: 'o', save: 's', defend: 's', unpin: 's', stopmate: 's', deny: 'p', open: 'r', double: 'r', seventh: 'r', link: 'r', behind: 'r', cut: 'r', passed: 'w', take: 't', back: 't', trade: 't', dbl: 't', promo: 't' };
   const pair = r => { const a = r[0]; if (!a) return []; const b = r.slice(1).find(x => x.w >= 52 && !['kingup', 'check', 'kout', 'only', 'solid'].includes(x.k) && (GROUP[x.k] || x.k) !== (GROUP[a.k] || a.k) && !(x.sq && x.sq === a.sq && a.k !== 'develop') && !(a.k === 'step' || x.k === 'step')); return b ? [a, b] : [a]; };
-  Object.assign(D, { reasons, pair, hits, pins, WEAK: 40, merits: (fen, u, pv, ctx) => pair(reasons(fen, u, pv, ctx)) });
+  const count = (fen, u, pv, ctx) => pair(reasons(fen, u, pv, ctx)); // D.keep: память разбора партии
+  Object.assign(D, { reasons, pair, hits, pins, WEAK: 40, merits: (...a) => D.keep ? D.keep.mer(a, count) : count(...a) });
 })(globalThis.D);

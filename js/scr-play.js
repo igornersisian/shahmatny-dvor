@@ -237,7 +237,7 @@
   function undo() {
     if (unask()) return;
     if (G.over || !G.moves.length) return; const w = G.wait, mine = G.chess.turn() === G.color, k = w ? 1 : mine ? 2 : 1; if (mine && !w && G.moves.length < 2) return;
-    if (w && G.j && G.ja) D.addErr({ fen: G.fens.at(-2), u: G.moves.at(-1), b: G.ja[0], a: G.ja[1] }, null); taken(G.moves.length - k);
+    if (w && G.j && G.ja) { const m = { fen: G.fens.at(-2), u: G.moves.at(-1), b: G.ja[0], a: G.ja[1] }, i = G.moves.length - 2; D.task(m, U.eng && U.eng(), i >= 0 ? { fen: G.fens[i], u: G.moves[i] } : null).then(T => { D.addErr(m, T, null); D.save(); }).catch(() => {}); } taken(G.moves.length - k);
     U.token++; G.cut = null; G.wait = G.busy = G.think = false; for (let i = 0; i < k; i++) { G.chess.undo(); G.moves.pop(); G.sans.pop(); G.caps.pop(); G.fens.pop(); }
     cutTo(); G.backs++; G.hint = G.fb = null; G.view = null; U.board.pre = null; D.play('move'); keep(); show();
     if (live()) { talk(D.playLine_(S().coach, 'play', 'back')); evalNow(); } else botSay('back') ? hush() : unsay();

@@ -223,3 +223,6 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 @media (min-width:700px){.lss{grid-template-columns:1fr 1fr;gap:12px}}
 /* в уроках и задачах список ходов и кнопки стоят внизу, реплика растёт сама по себе */
 :root:not(.wide) .lesn .moves{margin-top:auto}:root:not(.wide) .lesn .moves+#panel{margin-top:0}.wide .lesn .right>#talk{min-height:210px}
+
+/* Показ перед окончанием: заголовок сцены и сколько их всего */
+.dmo b{font-size:17px}.dmo .ic{color:var(--teal-ink)}.dmo.bad .ic{color:var(--bad)}.dots{margin-left:auto;gap:6px!important}.pzh .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.pzh .dots i.on{background:var(--teal)}

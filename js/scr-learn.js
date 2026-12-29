@@ -5,7 +5,7 @@
   /* Тексты уроков написаны на «ты». Барон говорит на «вы» */
   const VERBS = 'Займи|Выведи|Поставь|Подготовь|Защити|Спрячь|Напади|Отойди|Сделай|Ударь|Забери|Разменяй|Прикрой|Предложи|Добавь|Свяжи|Открой|Строй|Подопри|Начни|Ответь|Борись|Пускай|Бей|Отведи|Уведи|Дай|Останови|Укрепи|Перекрой|Прогони|Отдай|Играй|Затягивай|Готовь|Оставь|Встань|Держи|Проведи|Подведи|Отрежь|Двигай|Посмотри|Попробуй|Вспомни|Верни|Возьми'.split('|');
   const RX = new RegExp('(^|[^а-яё])(' + VERBS.map(v => `[${v[0]}${v[0].toLowerCase()}]${v.slice(1)}`).join('|') + ')(?![а-яё])', 'g');
-  const polite = s => S().coach === 'zahar' ? s : s.replace(RX, (x, a, b) => a + (/сь$/.test(b) ? b.slice(0, -1) + 'есь' : b + 'те')).replace(/борисьте|боритесьте/gi, 'боритесь').replace(/([Мм])еняйся/g, '$1еняйтесь').replace(/([Зз])акройся/g, '$1акройтесь').replace(/ за тобой/g, ' за вами').replace(/ тебя /g, ' вас ').replace(/ твой /g, ' ваш ');
+  const polite = D.polite = (s, co = S().coach) => co === 'zahar' ? s : s.replace(RX, (x, a, b) => a + (/сь$/.test(b) ? b.slice(0, -1) + 'есь' : b + 'те')).replace(/борисьте|боритесьте/gi, 'боритесь').replace(/([Мм])еняйся/g, '$1еняйтесь').replace(/([Зз])акройся/g, '$1акройтесь').replace(/ за тобой/g, ' за вами').replace(/ тебя /g, ' вас ').replace(/(^|[ .])твой /g, '$1ваш ').replace(/Твой /g, 'Ваш ').replace(/ тебе/g, ' вам').replace(/ тебя/g, ' вас').replace(/ твоего /g, ' вашего ');
   const done = id => S().learn[id] || 0;
 
   /* ---------- Список ---------- */
@@ -81,30 +81,87 @@
     if (/\+/.test(m.san)) return E.e.id === 'rr' ? 'Шах на соседней линии, вторая ладья не пускает назад.' : (o => o ? 'Короли друг против друга, и шах сбоку отгоняет чужого на линию дальше.' : 'Шах, и королю приходится уйти с этой линии.')(opp);
     return E.e.id === 'rr' ? 'Ладья занимает линию, и королю её не перейти.' : `Ладья на ${m.to} держит линию, король соперника её не перейдёт.`;
   }
-  const W = () => S().coach === 'zahar' ? { hi: e => `${e.goal}. ${e.t[0]}`, pat: 'Пат: королю некуда ходить, а шаха нет. Это ничья. Оставляй ему хотя бы одно поле.', hang: p => `${p} остаётся рядом с чужим королём без защиты, и её заберут. Выигрывать станет нечем.`, block: 'Теперь пешку не провести: чужой король успевает встать перед ней.', late: 'Ходы вышли.', win: n => `Готово, на это ушло ${U.moves(n)}.`, exact: 'Точнее не бывает.', bestn: n => `При точной игре хватало ${n}.`, slow: ['Можно было быстрее.', 'Ход не портит, но время теряет.'], ok: ['Так.', 'Хорошо.', 'Верно.', 'Правильно.'] }
-    : { hi: e => polite(`${e.goal}. ${e.t[0]}`), pat: 'Пат. Мышь жива, вы без ужина. Оставляйте ей хотя бы одно поле.', hang: p => `${p} осталась под лапой чужого короля. Он её съест, и выигрывать станет нечем.`, block: 'Всё, пешка не пройдёт: чужой король успевает лечь на дороге.', late: 'Ходы кончились. Я успел поспать.', win: n => `Поймали за ${U.moves(n)}.`, exact: 'Безупречно. Мне нечего добавить, и это обидно.', bestn: n => `При точной игре хватало ${n}.`, slow: ['Можно было быстрее. Я не тороплю. Почти.', 'Круг почёта. Можно короче.'], ok: ['Так.', 'Верно.', 'Хорошо.', 'Продолжайте.'] };
+  const W = () => S().coach === 'zahar' ? { hi: e => `${e.goal}. ${e.t[0]}`, pat: 'Пат: королю некуда ходить, а шаха нет. Это ничья. Оставляй ему хотя бы одно поле.', hang: (p, k) => `${p} рядом с чужим королём, и ${k === 'q' ? 'его' : 'её'} никто не защищает.`, bare: 'Забрали. Остались одни короли, это ничья.', lost1: 'Забрали. С одной ладьёй лесенки не построить.', lostq: 'Новый ферзь стоит под боем, и его сразу заберут. Сначала подведи короля.',
+      pawnopp: 'Пешка пошла раньше времени. Теперь короли друг против друга, и уступать дорогу придётся тебе.', pawnfront: 'Пешка ушла вперёд, а король отстал. Чужой король встаёт прямо перед ней.', pawn: 'Пешка ушла вперёд, а король отстал. Чужой король успевает.', far: 'Король ушёл от пешки, и чужой король до неё добирается.', opp: 'Не то поле. Соперник встаёт напротив твоего короля, и уступать дорогу приходится тебе.', front: 'Король пошёл не туда, и чужой король успел встать перед пешкой.', late2: 'Король пошёл не туда. Теперь чужой король успевает к пешке.',
+      epat: 'Ходить чёрному королю некуда, а шаха нет. Это пат, ничья.', etaken: 'Пешку забрали. Остались одни короли, это ничья.', estuck: 'Чужой король стоит на дороге, и прогнать его нечем. Ничья.', hpawn: 'Ещё раз. Пешка подождёт: сначала король выходит вперёд.', hking: 'Ещё раз. Найди поле, где короли встанут друг против друга, а ходить будет чёрным.', hpat: 'Ещё раз. Следи, чтобы у чужого короля оставалось поле.', hhang: 'Ещё раз. Держи фигуру подальше от чужого короля или рядом со своим.', hnear: 'Ещё раз. Король держится рядом с пешкой и идёт впереди неё.', hgo: 'Ещё раз. Здесь пешка уже успевает сама.', late: 'Ходы вышли.', win: n => `Готово, на это ушло ${U.moves(n)}.`, exact: 'Точнее не бывает.', bestn: n => `При точной игре хватало ${n}.`, slow: ['Можно было быстрее.', 'Ход не портит, но время теряет.'], ok: ['Так.', 'Хорошо.', 'Верно.', 'Правильно.'] }
+    : { hi: e => polite(`${e.goal}. ${e.t[0]}`), pat: 'Пат. Мышь жива, вы без ужина. Оставляйте ей хотя бы одно поле.', hang: (p, k) => `${p} под самой лапой чужого короля, и ${k === 'q' ? 'его' : 'её'} никто не защищает.`, bare: 'Съели. Остались одни короли, это ничья.', lost1: 'Съели. С одной ладьёй лесенки не построить.', lostq: 'Новый ферзь стоит под боем, его сразу съедят. Сначала подведите короля.',
+      pawnopp: 'Пешка поспешила. Теперь короли друг против друга, и уступать дорогу придётся вам.', pawnfront: 'Пешка убежала, король отстал. Чужой король ложится прямо перед ней.', pawn: 'Пешка убежала, король отстал. Чужой король успевает.', far: 'Король ушёл от пешки, и чужой король до неё добирается.', opp: 'Не то поле. Соперник встаёт напротив вашего короля, и уступать дорогу приходится вам.', front: 'Король пошёл не туда, и чужой король успел лечь перед пешкой.', late2: 'Король пошёл не туда. Теперь чужой король успевает к пешке.',
+      epat: 'Ходить чёрному королю некуда, а шаха нет. Это пат, ничья.', etaken: 'Пешку съели. Остались одни короли, это ничья.', estuck: 'Чужой король лежит на дороге, и согнать его нечем. Ничья.', hpawn: 'Ещё раз. Пешка подождёт: сначала король выходит вперёд.', hking: 'Ещё раз. Найдите поле, где короли встанут друг против друга, а ходить будет чёрным.', hpat: 'Ещё раз. Следите, чтобы у чужого короля оставалось поле.', hhang: 'Ещё раз. Держите фигуру подальше от чужого короля или рядом со своим.', hnear: 'Ещё раз. Король держится рядом с пешкой и идёт впереди неё.', hgo: 'Ещё раз. Здесь пешка уже успевает сама.', late: 'Ходы кончились. Я успел поспать.', win: n => `Поймали за ${U.moves(n)}.`, exact: 'Безупречно. Мне нечего добавить, и это обидно.', bestn: n => `При точной игре хватало ${n}.`, slow: ['Можно было быстрее. Я не тороплю. Почти.', 'Круг почёта. Можно короче.'], ok: ['Так.', 'Верно.', 'Хорошо.', 'Продолжайте.'] };
 
   U.screens.drill = id => {
-    const e = D.ENDS.find(x => x.id === id) || D.ENDS[0]; E = { e };
-    U.app.innerHTML = U.table({ title: e.n, sub: `Не больше ${e.lim} ходов`, back: 'learn' }); $('.table').dataset.need = 236; $('.table').classList.add('lesn'); U.mkBoard({ onMove: drillMove }); fresh();
+    const e = D.ENDS.find(x => x.id === id) || D.ENDS[0]; E = { e, st: 'wait' };
+    U.app.innerHTML = U.table({ title: e.n, sub: `Не больше ${e.lim} ходов`, back: 'learn' }); $('.table').dataset.need = 236; $('.table').classList.add('lesn'); U.mkBoard({ onMove: drillMove }); done(e.id) ? fresh() : demo();
   };
   async function fresh() {
-    U.token++; const f = deal(E.e.id), d = E.e.id === 'rr' ? null : dist(f); Object.assign(E, { fen: f, d0: d, n: 0, hist: [], slip: null, told: [], st: 'play', from: f }); U.board.set(f, { still: true }); U.board.marks({}, []); U.board.allow('w'); paintE([W().hi(E.e), D.pick(S().coach, 'etip', [polite(E.e.t[1]), ''])]);
+    U.token++; const f = deal(E.e.id), d = E.e.id === 'rr' ? null : dist(f); Object.assign(E, { fen: f, d0: d, n: 0, hist: [], slip: null, told: [], st: 'play', from: f, again: null, hint: null }); U.board.set(f, { still: true }); U.board.marks({}, []); U.board.allow('w'); paintE([W().hi(E.e), D.pick(S().coach, 'etip', [polite(E.e.t[1]), ''])]);
     if (E.e.id === 'rr') { const x = E, l = await engine(f, 300000).catch(() => null); if (E === x && x.from === f && l && l.mate > 0) x.d0 = l.mate * 2 - 1; }
   }
   function paintE(text, mood = '', extra = '', badge = '') {
     E.said = [text, mood, extra, badge]; const left = E.e.id === 'rr' || E.st !== 'play' ? null : dist(E.fen);
-    $('#right').innerHTML = `<div class="pzh"><span>${icon('clock')}<b>${E.n}</b><small>из ${E.e.lim} ходов</small></span>${left ? `<span>${icon('target')}<small>при точной игре ещё</small><b>${full(left)}</b></span>` : ''}</div><div id="talk">${U.say(text, mood, extra, badge)}</div><div id="panel">${E.st === 'win' ? `<div class="acts big">${btn('enew', 'Новая позиция', 'main', 'play')}${btn('learn', 'К урокам')}</div>` : E.st === 'fail' ? `<div class="acts big">${btn('eback', 'Вернуть ход', 'main', 'undo')}${btn('enew', 'Новая позиция')}</div>` : `<nav class="tools">${tool('etip', 'Подсказка', 'bulb', '', E.st !== 'play')}${tool('eback', 'Вернуть', 'undo', '', !E.hist.length || E.st !== 'play')}${tool('enew', 'Другая', 'retry')}</nav>`}</div>`;
+    $('#right').innerHTML = `<div class="pzh"><span>${icon('clock')}<b>${E.n}</b><small>из ${E.e.lim} ходов</small></span>${left ? `<span>${icon('target')}<small>при точной игре ещё</small><b>${full(left)}</b></span>` : ''}</div><div id="talk">${U.say(text, mood, extra, badge)}</div><div id="panel">${E.st === 'win' ? `<div class="acts big">${btn('enew', 'Новая позиция', 'main', 'play')}${btn('learn', 'К урокам')}</div>` : E.st === 'fail' ? `<div class="acts big">${btn('eback', 'Вернуть ход', 'main', 'undo')}${E.again ? btn('eagain', 'Ещё раз') : ''}${btn('enew', E.again ? 'Другая' : 'Новая позиция')}</div>` : `<nav class="tools">${tool('etip', 'Подсказка', 'bulb', '', E.st !== 'play')}${tool('eback', 'Вернуть', 'undo', '', !E.hist.length || E.st !== 'play')}${tool('edemo', 'Показ', 'eye')}${tool('enew', 'Другая', 'retry')}</nav>`}</div>`;
   }
+  /* ---------- Показ перед игрой ---------- */
+  /* Шаги показа: сцена ставит позицию и говорит, что будет, дальше каждый ход сам. Время шага зависит от длины слов */
+  const steps = e => e.demo.flatMap(z => { const c = new Chess(z.f), l = [{ z, f: z.f, t: z.t }]; for (const [san, t] of z.m) { const m = c.move(san); l.push({ z, f: c.fen(), u: uci(m), s: D.soundOf(m), t, w: m.color === 'w', end: c.isStalemate() ? 'pat' : '' }); } l.at(-1).last = 1; return l; });
+  const pace = (x, nx) => x.last ? 2200 + (x.t || '').length * 45 : x.t ? 1300 + x.t.length * 48 : 950;
+  async function demo(at = 0, pause = false) {
+    const x = E, t = ++U.token, l = x.steps || (x.steps = steps(x.e)); x.st = 'demo'; x.pause = pause; x.again = null; U.board.allow(null);
+    for (x.k = at; x.k < l.length; x.k++) {
+      const p = l[x.k]; stepAt(p); x.skip = false; for (let left = pace(p); left > 0 && !x.skip; left -= x.pause ? 0 : 100) { await U.wait(100); if (stale(t) || E !== x) return; }
+    }
+    x.k = l.length - 1; x.over = true; paintD();
+  }
+  function stepAt(p) {
+    if (!p.u) U.board.set(p.f, { still: true }); else { U.board.set(p.f, { last: p.u, arrows: [[p.u, p.z.bad ? (p.w ? 'bad' : 'warn') : p.w ? 'good' : 'warn']] }); if (p.s) D.play(p.s); if (p.end === 'pat') pat(p.f); }
+    E.over = false; if (p.t) E.cap = polite(p.t); paintD();
+  }
+  function paintD() {
+    const p = E.steps[E.k], bad = p.z.bad, end = E.over; $('#right').innerHTML = `<div class="pzh dmo${bad ? ' bad' : ''}"><span>${icon(bad ? 'close' : 'check')}<b>${p.z.h}</b></span><span class="dots" aria-hidden="true">${E.e.demo.map(z => `<i class="${z === p.z ? 'on' : ''}"></i>`).join('')}</span></div><div id="talk">${U.say([E.cap], bad ? p.last ? 'shocked' : 'worry' : p.last ? 'proud' : '')}</div><div id="panel"><nav class="tools mix">${tool('dfirst', 'Сначала', 'first', '', E.k < 1)}${tool('dprev', 'Назад', 'back', '', E.k < 1)}${tool('dpause', E.pause ? 'Дальше' : 'Пауза', E.pause ? 'play' : 'pause', '', end)}${tool('dnext', 'Вперёд', 'next', '', end)}<button type="button" class="btn main" data-act="enew">${end ? 'Играть' : 'К игре'}</button></nav></div>`;
+  }
+  /* Пат: показать отнятые поля вокруг короля */
+  function pat(f) { const c = new Chess(f), k = D.pieces(c).find(p => p.type === 'k' && p.color === c.turn()).square, hl = {}; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const x = 'abcdefgh'[k.charCodeAt(0) - 97 + a], y = +k[1] + b; if ((a || b) && x && y > 0 && y < 9) hl[x + y] = 'warn'; } U.board.marks(hl, []); }
+  /* Перемотка: слова берём от ближайшего шага, где они были */
+  const demoAt = (k, pause) => { let q = k = Math.max(0, k); while (q > 0 && !E.steps[q].t && E.steps[q].u) q--; E.cap = polite(E.steps[q].t || ''); demo(k, pause); };
+
+  /* ---------- Ход упустил выигрыш ---------- */
   const fail = (txt, m) => { E.st = 'fail'; D.play('bad'); U.board.allow(null); if (m) U.board.marks({}, m.reply ? [[m.reply, 'bad']] : [], { [m.to]: 'blunder' }); paintE([].concat(txt), 'shocked'); };
+  /* Показать на доске, почему теперь не выиграть. show: { t: что сломалось, l: [ходы], end: чем кончилось, hint: что скажем после возврата } */
+  async function punish(show, m) {
+    const x = E, t = ++U.token, no = () => stale(t) || E !== x; x.st = 'show'; x.again = { show, m }; U.board.allow(null); const c = new Chess(x.bad); U.board.set(x.bad, { last: m, badges: { [m.slice(2, 4)]: 'blunder' } }); if (show.pat) pat(x.bad); paintE(show.pat ? [show.end] : [show.t], 'shocked'); if (show.pat) { x.st = 'fail'; return paintE([show.end], 'shocked'); }
+    await U.wait(900 + show.t.length * 40); if (no()) return;
+    for (const u of show.l) { const q = mv(c, u), s = D.soundOf(q); U.board.set(c.fen(), { last: u, arrows: [[u, q.color === 'b' ? 'bad' : 'warn']] }); if (s) D.play(s); await U.wait(show.l.length > 2 ? 850 : 1000); if (no()) return; }
+    if (c.isStalemate()) pat(c.fen()); x.st = 'fail'; paintE([show.t, show.end], 'shocked');
+  }
+  const slip_ = (f, u, show) => { E.bad = after(f, u); E.hint = show.hint; D.play('bad'); punish(show, u); };
+  const ij = s => ['abcdefgh'.indexOf(s[0]), +s[1]], king = (l, c) => l.find(p => p.type === 'k' && p.color === c).square;
+  /* Пешку больше не провести: играем за обоих до ясного конца. Чёрные держат ничью и охотнее всего встают перед пешкой или напротив короля */
+  function draws(g) {
+    const c = new Chess(g), out = [], seen = new Set(); let end = '';
+    for (let n = 0; n < 14; n++) {
+      const l = D.pieces(c), pw = l.find(p => p.type === 'p'); if (!pw) { end = 'taken'; break; } if (c.isStalemate()) { end = 'pat'; break; } const black = c.turn() === 'b', legal = c.moves({ verbose: true }); if (!legal.length) break; { const [bx, by] = ij(king(l, 'b')), [px, py] = ij(pw.square), [wx, wy] = ij(king(l, 'w')); if (n > 3 && !black && bx === px && by - py === 1 && Math.abs(wx - px) < 2 && Math.abs(wy - py) < 2) { end = 'stuck'; break; } } let b = null; // король уже стоит вплотную перед пешкой, дальше ничего не изменится
+      for (const m of legal) {
+        const x = new Chess(c.fen()); x.move(m); const y = D.pieces(x), p2 = y.find(p => p.type === 'p'); let v = 0; if (black) { if (m.captured) v = 100; else { if (dist(x.fen()) != null) continue; const [bx, by] = ij(m.to), [px, py] = ij(p2.square), [wx, wy] = ij(king(y, 'w')); v = (bx === px && by > py ? 20 - (by - py) * 2 : 0) + (bx === wx && Math.abs(by - wy) === 2 ? 12 : 0) - Math.abs(bx - px) - Math.abs(by - py - 1) * .5; } }
+        else { if (m.promotion && m.promotion !== 'q') continue; const eat = x.moves({ verbose: true }).some(q => q.captured), [wx, wy] = ij(king(y, 'w')), [px, py] = p2 ? ij(p2.square) : [wx, 8]; const [kx, ky] = ij(king(y, 'b')), bare = m.piece === 'p' && Math.max(Math.abs(wx - px), Math.abs(wy - py)) > 1 && Math.max(Math.abs(kx - px), Math.abs(ky - py)) < 4; v = (eat ? -60 : 0) + (bare ? -40 : 0) + (m.piece === 'p' ? 6 : 0) - Math.abs(wx - px) - Math.abs(wy - py) * .7 + (wy > py ? 2 : 0) + (seen.has(x.fen().split(' ')[0]) ? -15 : 0) + (x.isStalemate() ? 30 : 0); }
+        if (!b || v > b.v) b = { m, v };
+      }
+      if (!b) break; c.move(b.m); out.push(uci(b.m)); seen.add(c.fen().split(' ')[0]);
+    }
+    const l = D.pieces(c), pw = l.find(p => p.type === 'p'); if (!pw) end = 'taken'; else if (c.isStalemate()) end = 'pat'; return { l: out, end: end || 'stuck' };
+  }
+  function whyDraw(f, u) {
+    const g = after(f, u), m = mv(new Chess(f), u), d = draws(g), c = new Chess(g); if (d.l[0]) mv(c, d.l[0]); const y = D.pieces(c), pw = y.find(p => p.type === 'p'), [bx, by] = ij(king(y, 'b')), [wx, wy] = ij(king(y, 'w')), opp = bx === wx && Math.abs(by - wy) === 2 || by === wy && Math.abs(bx - wx) === 2, front = pw && bx === ij(pw.square)[0] && by > ij(pw.square)[1], z = W();
+    const t = m.promotion ? z.lostq : m.piece === 'p' ? opp ? z.pawnopp : front ? z.pawnfront : z.pawn : !pw || d.end === 'taken' && d.l.length < 6 ? z.far : opp ? z.opp : front ? z.front : z.late2;
+    return { t, l: d.l.slice(0, d.end === 'stuck' ? 8 : 14), end: d.end === 'pat' ? z.epat : d.end === 'taken' ? z.etaken : z.estuck, hint: aim(f, m) };
+  }
+  /* Что посоветовать после возврата: от того, какой ход здесь верный */
+  const aim = (f, m) => { const z = W(), u = best(f).u, q = mv(new Chess(f), u), y = D.pieces(new Chess(after(f, u))), [bx, by] = ij(king(y, 'b')), [wx, wy] = ij(king(y, 'w')); return q.piece === 'p' ? z.hgo : bx === wx && Math.abs(by - wy) === 2 || by === wy && Math.abs(bx - wx) === 2 ? z.hking : m.piece === 'p' ? z.hpawn : z.hnear; };
   async function drillMove(u) {
     if (E.st !== 'play') return; const x = E, t = ++U.token, f = E.fen, c = new Chess(f), m = mv(c, u), g = c.fen(), s = D.soundOf(m); U.board.allow(null); U.board.marks({}, []); U.board.set(g, { last: u }); if (s) D.play(s); E.hist.push(f); E.n++;
     if (c.isCheckmate() || m.promotion && safeQueen(g)) return win(m);
-    if (c.isStalemate()) return fail(W().pat, { to: m.to });
-    const eat = c.moves({ verbose: true }).find(q => q.captured); if (eat && (E.e.id !== 'rr')) return fail(m.promotion ? 'Новый ферзь стоит под боем, и его сразу заберут. Сначала подведи короля.' : W().hang({ q: 'Фигура', r: 'Ладья', p: 'Пешка' }[eat.captured]), { to: m.to, reply: uci(eat) });
+    if (c.isStalemate()) return slip_(f, u, { t: '', end: W().pat, pat: 1, hint: W().hpat });
+    const eat = c.moves({ verbose: true }).find(q => q.captured); if (eat) { const nm = m.promotion ? 'q' : eat.captured; return slip_(f, u, { t: m.promotion ? W().lostq : W().hang({ q: 'Ферзь', r: 'Ладья', p: 'Пешка' }[nm], nm), l: [uci(eat)], end: E.e.id === 'rr' ? W().lost1 : W().bare, hint: E.e.id === 'p' ? aim(f, m) : W().hhang }); }
     let note = '', lag = 0;
-    if (E.e.id === 'rr') { if (eat) return fail(W().hang('Ладья'), { to: m.to, reply: uci(eat) }); }
-    else { const b = best(f), d = dist(g); if (d == null) return fail(W().block, { to: m.to }); lag = d - b.d; if (lag >= 4) { note = `${D.pick(S().coach, 'eslow', W().slow)} Точнее так: ${say(desc(mv(new Chess(f), b.u)))}. ${polite(why(f, b.u))}`; if (!E.slip || lag > E.slip.lag) E.slip = { lag, n: E.n, san: m.san, note: `${say(desc(mv(new Chess(f), b.u)))}` }; } }
+    if (E.e.id !== 'rr') { const b = best(f), d = dist(g); if (d == null) return slip_(f, u, whyDraw(f, u)); lag = d - b.d; if (lag >= 4) { note = `${D.pick(S().coach, 'eslow', W().slow)} Точнее так: ${say(desc(mv(new Chess(f), b.u)))}. ${polite(why(f, b.u))}`; if (!E.slip || lag > E.slip.lag) E.slip = { lag, n: E.n, san: m.san, note: `${say(desc(mv(new Chess(f), b.u)))}` }; } }
     E.st = 'wait'; let r; if (E.e.id === 'rr') { const l = await engine(g, 200000).catch(() => null); r = l ? l.pv[0] : uci(c.moves({ verbose: true })[0]); } else r = defend(g); await U.wait(420); if (stale(t) || E !== x) return;
     const q = mv(c, r), s2 = D.soundOf(q); E.fen = c.fen(); U.board.set(E.fen, { last: r }); if (s2) D.play(s2);
     if (E.n >= E.e.lim) return fail([W().late, over()]); E.st = 'play'; U.board.allow('w'); const y = polite(why(f, u)), again = E.told && E.told.includes(y); E.told = [y, ...(E.told || [])].slice(0, 3); paintE([note || `${D.pick(S().coach, 'eok', W().ok)} ${again ? '' : y}`.trim()], note ? 'think' : '');
@@ -118,7 +175,7 @@
     if (E.st !== 'play') return; const x = E, f = E.fen; let u; if (E.e.id === 'rr') { E.st = 'wait'; const l = await engine(f, 300000).catch(() => null); if (E !== x || E.fen !== f) return; E.st = 'play'; if (!l) return; u = l.pv[0]; } else u = best(f).u;
     paintE([`${cap(say(desc(mv(new Chess(f), u))))}. ${polite(why(f, u))}`], 'happy'); U.board.marks({}, [[u, 'hint']]);
   }
-  const backE = () => { if (!E.hist.length || E.st === 'wait') return; U.token++; E.fen = E.hist.pop(); E.n = Math.max(0, E.n - 1); E.st = 'play'; U.board.marks({}, []); U.board.set(E.fen); U.board.allow('w'); paintE([polite(E.e.t[1])]); };
-  U.learnSwap = () => { if (U.view === 'open_' && O) { if (O.st === 'done') endO(); else paintO(O.mem ? [V().mem] : [polite(O.l.m[Math.min(O.k, O.l.m.length - 1)][1])]); } else if (E) paintE(E.st === 'play' ? [W().hi(E.e)] : E.said[0], E.said[1], E.said[2], E.said[3]); };
-  Object.assign(U.A, { learn: () => U.go('learn'), open_: id => { O = null; U.go('open_', id); }, drill: id => U.go('drill', id), otip: () => { if (O.st === 'play') U.board.marks({}, [[O.u[O.k], 'hint']]); }, oback: () => U.go('open_', O.l.id), omem: () => { O.mem = O.st === 'done' || !O.mem; U.go('open_', O.l.id); }, oplay: playO, oplay2: () => { const g = O.go; U.close(); g && g(); }, etip: hintE, eback: backE, enew: fresh });
+  const backE = () => { if (!E.hist.length || E.st === 'wait') return; const h = E.st === 'fail' && E.hint; E.again = E.hint = null; U.token++; E.fen = E.hist.pop(); E.n = Math.max(0, E.n - 1); E.st = 'play'; U.board.marks({}, []); U.board.set(E.fen); U.board.allow('w'); paintE([h || polite(E.e.t[1])]); };
+  U.learnSwap = () => { if (U.view === 'open_' && O) { if (O.st === 'done') endO(); else paintO(O.mem ? [V().mem] : [polite(O.l.m[Math.min(O.k, O.l.m.length - 1)][1])]); } else if (E && E.st === 'demo') { demoAt(E.k, E.pause); } else if (E) paintE(E.st === 'play' ? [W().hi(E.e)] : E.said[0], E.said[1], E.said[2], E.said[3]); };
+  Object.assign(U.A, { learn: () => U.go('learn'), open_: id => { O = null; U.go('open_', id); }, drill: id => U.go('drill', id), otip: () => { if (O.st === 'play') U.board.marks({}, [[O.u[O.k], 'hint']]); }, oback: () => U.go('open_', O.l.id), omem: () => { O.mem = O.st === 'done' || !O.mem; U.go('open_', O.l.id); }, oplay: playO, oplay2: () => { const g = O.go; U.close(); g && g(); }, etip: hintE, eback: backE, enew: fresh, eagain: () => { const a = E.again; if (a && E.st === 'fail') punish(a.show, a.m); }, edemo: () => { E.cap = ''; demo(); }, dfirst: () => { E.cap = ''; demo(); }, dprev: () => { if (E.st === 'demo') demoAt(E.k - 1, E.pause); }, dnext: () => { E.skip = true; }, dpause: () => { if (E.st !== 'demo') return; E.pause = !E.pause; paintD(); } });
 })(globalThis.D);

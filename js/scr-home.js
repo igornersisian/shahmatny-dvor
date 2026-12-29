@@ -28,11 +28,14 @@ ${today()}
 <button type="button" class="tile t-coach" id="t-coach" data-act="coachset"><span class="faces">${['zahar', 'baron'].map(i => `<i class="mug">${face(i, 'happy')}</i>`).join('')}</span><b>Играть с коучем</b><small>Подсказывает и останавливает на ошибке</small></button></div>
 <div class="tiles rows">${row('t-puz', 'puz', 'puz', 'Задачи', z.n ? `Рейтинг ${z.r}, решено ${z.ok}` : 'Мат, вилка, жертва. Сложность подстроится')}
 ${row('t-learn', 'learn', 'cap', 'Уроки', (k => k ? `Пройдено ${k} из ${D.OPENS.length + D.ENDS.length}` : 'Дебюты и окончания с коучем')(Object.keys(S().learn).length))}
-${row('t-err', 'train', 'target', 'Работа над ошибками', due ? `${plural(due, 'Позиция ждёт', 'Позиции ждут', 'Позиций ждут')} второй попытки` : S().errs.length ? 'Всё исправлено' : S().games.some(g => g.acc != null) ? 'Пока пусто, ошибок не нашлось' : 'Появится после первого разбора', due ? `<em>${due}</em>` : '')}
+${row('t-err', 'train', 'target', 'Работа над ошибками', due ? `${plural(due, 'Позиция ждёт', 'Позиции ждут', 'Позиций ждут')} второй попытки` : S().errs.length ? 'Всё исправлено' : S().games.some(g => g.acc != null) ? 'Пусто: понятных ошибок не нашлось' : 'Появится после первого разбора', due ? `<em>${due}</em>` : '')}
 ${row('t-rev', 'import', 'paste', 'Разобрать свою партию', 'Вставь запись с chess.com или другого сайта')}</div>
 ${S().games.length ? `<section><h2>Последние партии</h2><ul class="games">${S().games.slice(0, 10).map((g, i) => `<li><button type="button" data-act="open:${i}" id="game-${i}"><span class="mug sm">${g.bot ? face(g.bot) : g.coach ? face(g.coach) : `<span class="nof">${icon('paste')}</span>`}</span><span class="gn"><b class="r-${g.res}">${RES[g.res]}</b><small>${esc(g.name)}, ${U.moves(Math.ceil(g.moves.length / 2))}${D.tc(g.tc) ? ', ' + D.tc(g.tc).name : ''}</small></span><span class="ga">${g.acc != null ? `<b>${g.acc}%</b><small>точность</small>` : '<small>Разобрать</small>'}</span>${icon('next')}</button></li>`).join('')}</ul></section>` : ''}
-</div></main><div id="sheet"></div>`;
+</div></main><div id="sheet"></div>`; U.siftHome();
   };
+
+  /* Старые ошибки перебираются по новым правилам, спорные досчитывает движок, пока игрок во дворе */
+  U.siftHome = () => { if (!S().errs.some(e => e.w)) return; const n = D.due().length; U.engine().then(D.siftRest).then(() => { if (U.view === 'home' && D.due().length !== n && !$('#sheet').innerHTML) { const y = globalThis.scrollY || 0; U.screens.home(); globalThis.scrollTo && scrollTo(0, y); } }).catch(() => {}); };
 
   /* ---------- Соперники ---------- */
   let pickId = null, col = 'w';
@@ -64,6 +67,7 @@ ${S().games.length ? `<section><h2>Последние партии</h2><ul class
     let g; try { g = D.fromPgn($('#pgn').value); } catch (e) { const p = $('#perr'); p.hidden = false; p.textContent = 'Не получилось прочитать запись. Нужен текст с ходами вида 1. e4 e5 2. Nf3 Nc6, целиком.'; return; }
     const r = (g.head && g.head.Result) || '', me = imp, end = new Chess(g.fens.at(-1)), res = r === '1-0' ? (me === 'w' ? 'win' : 'loss') : r === '0-1' ? (me === 'b' ? 'win' : 'loss') : r === '1/2-1/2' ? 'draw' : end.isCheckmate() ? (end.turn() === me ? 'loss' : 'win') : 'other';
     const op = g.head && g.head[me === 'w' ? 'Black' : 'White'], name = op && !/^\?*$/.test(op) ? op.slice(0, 40) : 'Своя партия';
+    const same = S().games.find(x => !x.bot && !x.coach && x.color === me && x.moves.join() === g.moves.join()); if (same) return U.go('review', { rec: same }); // эту партию уже вставляли
     const rec = { t: Date.now(), bot: null, name, color: me, moves: g.moves, start: g.fens[0] === U.START ? null : g.fens[0], res }; D.addGame(rec); U.go('review', { rec });
   }
   Object.assign(U.A, {
