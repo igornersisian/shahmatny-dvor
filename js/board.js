@@ -78,8 +78,8 @@
       this.arr.innerHTML = [...this.arrows, ...this.mine_].map(([u, k]) => {
         const a = u.slice(0, 2), b = u.slice(2, 4), [x1, y1] = this.xy(a).map(v => v + .5), [x2, y2] = this.xy(b).map(v => v + .5);
         if (a === b) return `<circle cx="${x1}" cy="${y1}" r=".45" fill="none" stroke="${col[k]}" stroke-width=".07"/>`;
-        const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, ex = x2 - ux * .12, ey = y2 - uy * .12, bx = ex - ux * .4, by = ey - uy * .4;
-        return `<g><path d="M${f(x1 + ux * .32)} ${f(y1 + uy * .32)}L${f(bx)} ${f(by)}" fill="none" stroke="${col[k]}" stroke-width=".17" stroke-linecap="round"/><path d="M${f(ex)} ${f(ey)}L${f(bx - uy * .25)} ${f(by + ux * .25)}L${f(bx + uy * .25)} ${f(by - ux * .25)}z" fill="${col[k]}" stroke="${col[k]}" stroke-width=".05" stroke-linejoin="round"/></g>`;
+        const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, s = L < 1.5 ? .16 : .32, e = L < 1.5 ? .34 : .12, ex = x2 - ux * e, ey = y2 - uy * e, /* на соседнюю клетку: стрелка не должна закрыть фигуру */ bx = ex - ux * .4, by = ey - uy * .4;
+        return `<g><path d="M${f(x1 + ux * s)} ${f(y1 + uy * s)}L${f(bx)} ${f(by)}" fill="none" stroke="${col[k]}" stroke-width=".17" stroke-linecap="round"/><path d="M${f(ex)} ${f(ey)}L${f(bx - uy * .25)} ${f(by + ux * .25)}L${f(bx + uy * .25)} ${f(by - ux * .25)}z" fill="${col[k]}" stroke="${col[k]}" stroke-width=".05" stroke-linejoin="round"/></g>`;
       }).join('');
       this.bgs.innerHTML = Object.entries(this.badges).map(([s, k]) => { const [x, y] = this.xy(s); return `<span class="bg" style="left:${x * 12.5 + (x === 7 ? 7.6 : 9)}%;top:${y * 12.5 - (y === 0 ? 0 : 3)}%">${D.badge(k)}</span>`; }).join('');
     }

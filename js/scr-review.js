@@ -159,7 +159,7 @@
   }
   function solved(lead) {
     const { m, from } = X, T = m.T; X.st = 'told'; X.lead = lead; if (m.done === 'ok') { const e = S().errs.find(x => x.fen === m.fen); if (e) e.ok = 1; D.save(); } U.board.allow(null);
-    right(`${from === 'train' ? left() : ''}<div id="talk">${U.say([...lead, tsay('end', X.won)], m.done === 'ok' ? 'proud' : '', `<p class="rule">${esc(tsay('rule'))}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('xagain', 'Показать ещё раз') : btn('nextx', from === 'back' && !R.bq.length ? 'К итогу' : 'Дальше', 'main') + (from === 'back' ? '' : btn('stopx', 'К ходу'))}</div>`);
+    right(`${from === 'train' ? left() : ''}<div id="talk">${U.say([...lead, tsay('end', X.won)], m.done === 'ok' ? 'proud' : '', `<p class="rule${from === 'train' ? ' keep' : ''}">${esc(tsay('rule'))}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('xagain', 'Ещё раз') : btn('nextx', from === 'back' && !R.bq.length ? 'К итогу' : 'Дальше', 'main') + (from === 'back' ? '' : btn('stopx', 'К ходу'))}</div>`);
   }
 
   /* ---------- Работа над ошибками ---------- */

@@ -160,7 +160,7 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 :root:not(.wide) #panel{margin-top:auto}:root:not(.wide) .right{min-height:var(--rest,0px);width:min(100vw,max(calc(var(--b) + 32px),560px));margin:0 auto}
 :root:not(.wide) #panel .acts.big{padding-top:6px}
 /* разбор на телефоне: кнопки хода всегда на виду, над нижним рядом, текст короче */
-:root:not(.wide) .acts.pin{position:sticky;bottom:64px;z-index:3;background:var(--bg);padding:6px 0}:root:not(.wide) .right .say{font-size:15px;line-height:1.38}@media (max-height:800px){:root:not(.wide) .rule{display:none}}
+:root:not(.wide) .acts.pin{position:sticky;bottom:64px;z-index:3;background:var(--bg);padding:6px 0}:root:not(.wide) .right .say{font-size:15px;line-height:1.38}@media (max-height:800px){:root:not(.wide) .rule:not(.keep){display:none}}
 .link{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 10px;border:0;background:none;color:var(--teal-ink);font-size:15px;font-weight:600;flex:none}.link .ic{width:18px;height:18px}
 .gst{display:inline-flex;gap:0;align-items:center;position:relative}.gst .star{width:20px;height:20px;transition:fill .25s}.gst .out{animation:out .7s ease-in}@keyframes out{0%{transform:scale(1);fill:var(--yel)}35%{transform:scale(1.55) rotate(14deg);fill:var(--yel)}100%{transform:scale(1) rotate(0)}}
 .stnote{position:absolute;left:0;bottom:calc(100% + 6px);z-index:6;padding:5px 11px;border-radius:11px;background:#231d2b;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 3px 12px #0005;animation:pop .2s ease-out;pointer-events:none}
