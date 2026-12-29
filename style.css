@@ -240,3 +240,4 @@ html.proba .board{cursor:pointer}.wide .right>#talk{min-height:152px}@media (min
 .flat .prow.up .pc{transform:rotate(180deg)}
 .lvls small{opacity:1}.lvls [aria-checked=true] small{color:#fff}@media (max-width:430px){.lvls{grid-template-columns:1fr 1fr}}
 .kind>:first-child{flex:none}
+:root:not(.wide) .learn .acts.big,:root:not(.wide) #panel .acts.big{margin-bottom:8px}
