@@ -65,7 +65,7 @@
   }
   function hold(u) { const b = D.U.board; if (!b || !b.owned(u.slice(0, 2))) return say('Держу ' + u + ': жду партию и свой ход'); if (b.drag) return; ev(b, 'pointerdown', u.slice(0, 2)); const s = u.slice(2, 4), r = b.el.getBoundingClientRect(), k = r.width / 8, [x, y] = b.xy(s); ev(b, 'pointermove', s, { x: r.left + (x + .5) * k, y: r.top + (y + .5) * k }); say('Держу ' + u.slice(0, 2) + ' над ' + s); }
   let was = '', busy = false;
-  setInterval(() => { if (busy || !D.U.board) return; const k = innerWidth + 'x' + innerHeight + D.U.view + D.S().theme + (root.dataset.theme || ''); if (q.has('hold')) return hold(q.get('hold')); if (k === was) return; was = k; busy = true; try { check(); } catch (e) { say('Проверка сломалась: ' + e.stack); } busy = false; }, 700);
+  setInterval(() => { if (busy || !D.U.board || (q.has('go') && !q.has('check'))) return; const k = innerWidth + 'x' + innerHeight + D.U.view + D.S().theme + (root.dataset.theme || ''); if (q.has('hold')) return hold(q.get('hold')); if (k === was) return; was = k; busy = true; try { check(); } catch (e) { say('Проверка сломалась: ' + e.stack); } busy = false; }, 700);
 })(globalThis.D);
 /* ?coach#proba: кадры переходов обоих коучей, чтобы увидеть движение на неподвижной картинке. ?coach=shocked,warn: только эти */
 (function (D) {
