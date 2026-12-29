@@ -90,7 +90,7 @@
 
   U.screens.drill = id => {
     const e = D.ENDS.find(x => x.id === id) || D.ENDS[0]; E = { e, st: 'wait' };
-    U.app.innerHTML = U.table({ title: e.n, sub: `Не больше ${e.lim} ходов`, back: 'learn' }); $('.table').dataset.need = 236; $('.table').classList.add('lesn'); U.mkBoard({ onMove: drillMove }); done(e.id) ? fresh() : demo();
+    U.app.innerHTML = U.table({ title: e.n, sub: `Не больше ${e.lim} ходов`, back: 'learn' }); $('.table').dataset.need = 236; $('.table').classList.add('lesn'); U.mkBoard({ onMove: drillMove }); done(e.id) && (S().demo || {})[e.id] ? fresh() : demo(); // показ нужен и тем, кто выигрывал ещё до него
   };
   async function fresh() {
     U.token++; const f = deal(E.e.id), d = E.e.id === 'rr' ? null : dist(f); Object.assign(E, { fen: f, d0: d, n: 0, hist: [], slip: null, told: [], st: 'play', from: f, again: null, hint: null }); U.board.set(f, { still: true }); U.board.marks({}, []); U.board.allow('w'); paintE([W().hi(E.e), D.pick(S().coach, 'etip', [polite(E.e.t[1]), ''])]);
@@ -105,7 +105,7 @@
   const steps = e => e.demo.flatMap(z => { const c = new Chess(z.f), l = [{ z, f: z.f, t: z.t }]; for (const [san, t] of z.m) { const m = c.move(san); l.push({ z, f: c.fen(), u: uci(m), s: D.soundOf(m), t, w: m.color === 'w', end: c.isStalemate() ? 'pat' : '' }); } l.at(-1).last = 1; return l; });
   const pace = (x, nx) => x.last ? 2200 + (x.t || '').length * 45 : x.t ? 1300 + x.t.length * 48 : 950;
   async function demo(at = 0, pause = false) {
-    const x = E, t = ++U.token, l = x.steps || (x.steps = steps(x.e)); x.st = 'demo'; x.pause = pause; x.again = null; U.board.allow(null);
+    const x = E, t = ++U.token, l = x.steps || (x.steps = steps(x.e)); (S().demo ||= {})[x.e.id] = 1; D.save(); x.st = 'demo'; x.pause = pause; x.again = null; U.board.allow(null);
     for (x.k = at; x.k < l.length; x.k++) {
       const p = l[x.k]; stepAt(p); x.skip = false; for (let left = pace(p); left > 0 && !x.skip; left -= x.pause ? 0 : 100) { await U.wait(100); if (stale(t) || E !== x) return; }
     }
