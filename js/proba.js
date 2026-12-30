@@ -206,6 +206,7 @@
   'use strict'; const q = new URLSearchParams(location.search), D = globalThis.D; if (q.has('frame') || !D || location.hash !== '#proba') return; const wait = ms => new Promise(r => setTimeout(r, ms));
   if (q.has('day')) { const t = +q.get('day') * 864e5; D.now = () => new Date(Date.now() + t); }
   if (q.has('pz')) { const o = D.daily; D.daily = n => D.puzzles().find(p => p.id === q.get('pz')) || o(n); }
+  if ((q.has('day') || q.has('pz')) && !q.has('go') && !q.has('script')) (async () => { while (!document.querySelector('.tiles')) await wait(50); D.U.go('home'); })();
   if (q.has('script')) (async () => {
     while (!D.U.engine || !document.querySelector('.tiles')) await wait(100); await wait(400); const U = D.U, l = q.get('script').split(','), as = q.get('as') || 'w', bm = D.botMove; if (q.has('who')) D.S().coach = q.get('who'); if (q.has('theme')) { D.S().look = q.get('theme'); U.theme(); } D.S().met = 1; D.botMove = async () => l[U.game().moves.length];
     U.newGame({ mode: 'bot', bot: q.get('bot') || 'bublik', tc: '0' }, as); while (U.game().moves.length < l.length) { const g = U.game(), n = g.moves.length; if (g.chess.turn() === as && U.board.can === as) U.board.o.onMove(l[n]); while (g.moves.length === n && !(g.chess.turn() === as && U.board.can === as)) await wait(60); await wait(120); } D.botMove = bm; if (q.has('resign') && !U.game().over) U.A.resign2();
