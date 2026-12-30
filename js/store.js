@@ -3,12 +3,14 @@
   'use strict';
   /* Адрес с #proba открывает пробный режим: своя отдельная память, прогресс игрока не трогается */
   const TEST = globalThis.location && location.hash === '#proba', KEY = TEST ? 'shah-dvor-proba' : 'shah-dvor-1', fresh = () => ({ v: 1, sv: 2, coach: 'zahar', vol: 2, theme: 'wood', look: 'auto', pset: 'cburnett', pv: 1, snd: 'soft', tc: '0', dots: true, queen: false, confirm: false, bots: {}, cwins: {}, live: { bar: true, warn: true, stop: true, lvl: 1 }, games: [], errs: [], cur: null, park: {}, days: { last: '', n: 0, best: 0, total: 0, skip: '', log: [] }, pz: { r: 700, n: 0, ok: 0, run: 0, top: 0, seen: [], day: {} }, learn: {}, duo: null });
+  /* В приложении для Android прогресс лежит ещё и в файле: он пишется сразу и не пропадёт, если систему выключат на середине партии */
+  const APP = TEST ? null : globalThis.DvorApp;
   let S = fresh();
-  D.load = snap => { let s = snap; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (s && s.v === 1) { const f = fresh(); S = { ...f, sv: 1, ...s, live: { ...f.live, ...(s.live || {}) } }; if (s.sv === undefined) S.sv = 1; if (!s.pv && (!s.pset || !(D.SETS || {})[s.pset])) S.pset = 'cburnett'; S.pv = 1; /* старые «Дворовые» перерисованы, начинаем с «Классики» */ if (s.vol === undefined && s.sound === false) S.vol = 0; delete S.sound; stars2(); if (D.openingOf) S.errs = S.errs.filter(e => { try { const c = new Chess(e.fen); D.mv(c, e.u); return !D.openingOf([e.fen, c.fen()]).known[0]; } catch (x) { return true; } }); } if (D.sift) D.sift(); return S; };
+  D.load = snap => { let s = snap; if (!s) for (const read of [() => APP && APP.load(), () => localStorage.getItem(KEY)]) { try { s = JSON.parse(read()); } catch (e) {} if (s && s.v === 1) break; } if (s && s.v === 1) { const f = fresh(); S = { ...f, sv: 1, ...s, live: { ...f.live, ...(s.live || {}) } }; if (s.sv === undefined) S.sv = 1; if (!s.pv && (!s.pset || !(D.SETS || {})[s.pset])) S.pset = 'cburnett'; S.pv = 1; /* старые «Дворовые» перерисованы, начинаем с «Классики» */ if (s.vol === undefined && s.sound === false) S.vol = 0; delete S.sound; stars2(); if (D.openingOf) S.errs = S.errs.filter(e => { try { const c = new Chess(e.fen); D.mv(c, e.u); return !D.openingOf([e.fen, c.fen()]).known[0]; } catch (x) { return true; } }); } if (D.sift) D.sift(); return S; };
   /* Раньше звёзды были: победа, чистая победа, разбор. Теперь: победа, без возвратов, без подсказок, а разбор отмечается отдельно. Ни одна звезда не пропадает. */
   function stars2() { if (S.sv === 2) return; for (const b of Object.values(S.bots)) { const [w, clean, rev] = b.s; b.s = [w, clean || rev ? 1 : 0, clean ? 1 : 0]; if (rev) b.rev = 1; } S.sv = 2; }
   /* Не хватило места: прогресс важнее готовых разборов, начинаем с самых старых */
-  D.save = () => { const v = JSON.stringify(S); for (const g of [null, ...S.games.slice().reverse()]) { if (g) D.dropMemo(g.t); try { localStorage.setItem(KEY, v); return; } catch (e) {} } };
+  D.save = () => { const v = JSON.stringify(S); if (APP) try { APP.save(v); } catch (e) {} for (const g of [null, ...S.games.slice().reverse()]) { if (g) D.dropMemo(g.t); try { localStorage.setItem(KEY, v); return; } catch (e) {} } };
   D.S = () => S; D.TEST = TEST;
   D.stars = id => (S.bots[id] || { s: [0, 0, 0] }).s;
   D.revMark = id => !!(S.bots[id] || {}).rev;
