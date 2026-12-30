@@ -24,9 +24,9 @@
   let all = null;
   const key = f => { let h = 5381; for (const x of f) h = (h * 33 ^ x.charCodeAt(0)) >>> 0; return h.toString(36); };
   D.puzzles = () => all || (all = (D.PUZ || '').split('\n').filter(Boolean).map(l => { const [f, m, r, t, n] = l.split('|'), p = f.split(' '); return { id: key(f + m), fen: `${p[0]} ${p[1]} ${p[2]} ${p[3] || '-'} 0 20`, opp: m.split(' ')[0], sol: m.split(' ').slice(1), r: +r, t: t.split(' '), cont: n ? n.split(' ') : [] }; }));
-  /* Задача дня: одна для всех, средней сложности и не в один ход, если такие есть. Порядок не зависит от телефона */
+  /* Задача дня: одна для всех, средней сложности. Не мат в один ход: либо решение из нескольких ходов, либо после хода есть что досмотреть. Порядок не зависит от телефона */
   let ring = null;
-  D.daily = (n = D.dayNo()) => { if (!ring) { const a = D.puzzles(), ok = a.filter(p => p.r >= 500 && p.r <= 1500 && p.sol.length >= 3); ring = (ok.length >= 30 ? ok : a.filter(p => p.r <= 1500)).slice().sort((x, y) => key(x.id + 'дн') < key(y.id + 'дн') ? -1 : 1); } return ring[((n % ring.length) + ring.length) % ring.length]; };
+  D.daily = (n = D.dayNo()) => { if (!ring) { const a = D.puzzles(), ok = a.filter(p => p.r >= 400 && p.r <= 1700 && (p.sol.length >= 3 || p.sol.length === 1 && p.cont.length >= 2)); ring = (ok.length >= 30 ? ok : a.filter(p => p.r <= 1500)).slice().sort((x, y) => key(x.id + 'дн') < key(y.id + 'дн') ? -1 : 1); } return ring[((n % ring.length) + ring.length) % ring.length]; };
   D.pzDone = (day = D.today()) => S().pz.day[day];
   /* Следующая задача: рядом с рейтингом игрока, ещё не виденная; когда всё пройдено, давно виденная */
   D.nextPuz = (theme, last) => {

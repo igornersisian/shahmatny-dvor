@@ -73,7 +73,7 @@
   }
   function end(k, day, first) {
     const r = reason(); Z.st = 'done'; Z.end = [k, null, first]; U.board.allow(null);
-    draw([[pick(k, t()[k]), r.txt].filter(Boolean).join(' '), first ? t().day : ''], k === 'ok' ? 'proud' : 'happy', rule(r) + U.dayLine(day), k === 'ok' ? 'best' : '');
+    draw([[pick(k, t()[k]), r.txt].filter(Boolean).join(' '), first && r.txt.length < 60 ? t().day : ''], k === 'ok' ? 'proud' : 'happy', rule(r) + U.dayLine(day), k === 'ok' ? 'best' : '');
   }
   async function show() {
     if (Z.st !== 'play') return; spoil(); Z.helped = Z.shown = 1; mark({ helped: 1 }); const z = Z, k = ++U.token; Z.st = 'wait'; U.board.allow(null); draw(t().show, 'think');
