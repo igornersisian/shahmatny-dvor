@@ -20,14 +20,14 @@
   const YES = { zahar: ['Верно.', 'Так.', 'Правильно.', 'Хорошо.'], baron: ['Верно.', 'Так.', 'Надо же, верно.', 'Правильно.'] }, yes = () => D.pick(S().coach, 'byes', YES[S().coach]);
   U.screens.basics = k => {
     const n = k === undefined || k === '' ? Math.min(S().basics || 0, L.length - 1) : Math.max(0, Math.min(L.length - 1, +k)); B = { k: n, s: L[n] }; S().basics = n; D.save();
-    U.app.innerHTML = U.table({ title: 'Как ходят фигуры', sub: `${n + 1} из ${L.length}`, back: 'learn' }); $('.table').dataset.need = 250; $('.table').classList.add('lesn'); U.mkBoard({ onMove: move, dots: () => true, queen: () => false }); start();
+    U.app.innerHTML = U.table({ title: 'Как ходят фигуры', sub: `${n + 1} из ${L.length}`, back: 'learn' }); $('.table').dataset.need = 250; $('.table').classList.add('lesn'); U.mkBoard({ onMove: move, onBad: bad, dots: () => true, queen: () => false }); start();
   };
   function start(text, mood) {
     U.token++; Object.assign(B, { f: B.s.f, at: B.s.me, st: 'play', got: false }); U.board.set(B.f, { still: true, last: B.s.last || null, hl: B.s.mark ? { [B.s.mark]: 'warn' } : {} }); U.board.allow('w'); paint(text || [polite(B.s.t)], mood);
   }
   function paint(text, mood = '', extra = '') {
     B.said = [text, mood, extra]; const end = B.st === 'end', ok = B.st === 'ok', last = B.k === L.length - 1;
-    $('#right').innerHTML = `<div class="pzh dmo"><span><b>${end ? 'Правила пройдены' : B.s.n}</b></span><span class="dots" aria-hidden="true">${L.map((_, i) => `<i class="${i === B.k ? 'on' : i < B.k ? 'was' : ''}"></i>`).join('')}</span></div><div id="talk">${U.say(text, mood, extra)}</div><div id="panel">${end ? `<div class="acts big">${btn('bplay', 'Сыграть первую партию', 'main')}${btn('learn', 'К урокам')}</div>` : `<nav class="tools mix">${tool('bprev', 'Назад', 'back', '', !B.k)}${tool('bagain', 'Сначала', 'retry')}${tool('btip', 'Подсказка', 'bulb', '', B.st !== 'play')}<button type="button" class="btn ${ok ? 'main' : ''}" data-act="bnext">${ok ? last ? 'Готово' : 'Дальше' : 'Пропустить'}</button></nav>`}</div>`;
+    $('#right').innerHTML = `<div class="pzh dmo"><span><b>${end ? 'Урок пройден' : B.s.n}</b></span><span class="dots" aria-hidden="true">${L.map((_, i) => `<i class="${i === B.k ? 'on' : i < B.k ? 'was' : ''}"></i>`).join('')}</span></div><div id="talk">${U.say(text, mood, extra)}</div><div id="panel">${end ? `<div class="acts big">${btn('bplay', 'Сыграть первую партию', 'main')}${btn('learn', 'К урокам')}</div>` : `<nav class="tools mix">${tool('bprev', 'Назад', 'back', '', !B.k)}${tool('bagain', 'Сначала', 'retry')}${tool('btip', 'Подсказка', 'bulb', '', B.st !== 'play')}<button type="button" class="btn ${ok ? 'main' : ''}" data-act="bnext">${ok ? last ? 'Готово' : 'Дальше' : 'Пропустить'}</button></nav>`}</div>`;
   }
   /* Ближайший ход к цели: перебор вширь ходами своей фигуры */
   function hint() {
@@ -46,10 +46,16 @@
     }
     show(c.fen()); const pat = c.isStalemate(), ok = s.go === 'any' || (s.go === 'mate' && c.isCheckmate()) || (s.go === 'castle' && /^O/.test(m.san)) || (s.go === 'ep' && m.isEnPassant()); if (!ok) return no(pat ? s.pat : s.no); good(typeof s.ok === 'string' ? s.ok : s.ok[m.piece], m.to);
   }
+  /* Ход, который правила не пускают. Королю показываем, кто бьёт это поле, а при шахе напоминаем о короле */
+  function bad(a, b) {
+    if (B.st !== 'play') return; const c = load(B.f), p = c.get(a); if (!p || p.color !== 'w') return; const near = Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(a[1] - b[1])) === 1, own = c.get(b);
+    if (p.type === 'k') { if (!near || own && own.color === 'w') return; c.remove(a); const by = c.attackers(b, 'b')[0]; if (!by) return; const w = D.P[c.get(by).type].n, how = by[1] === b[1] ? 'бьёт по этому ряду' : by[0] === b[0] ? 'бьёт по этой вертикали' : 'бьёт эту клетку'; D.play('bad'); U.board.marks({ [b]: 'warn' }, [[by + b, 'bad']]); return paint([`Сюда нельзя: ${w} ${how}.`], 'think'); }
+    if (c.isCheck() && c.attackers(b, 'w').includes(a)) { D.play('bad'); paint(['Королю шах, и этот ход его не спасает.'], 'think'); }
+  }
   function good(text, to) { B.st = 'ok'; U.board.allow(null); U.board.marks({}, [], { [to]: 'best' }); D.play('good'); paint([yes(), polite(text)], 'happy'); }
   function next() {
     if (B.k < L.length - 1) return U.go('basics', B.k + 1); if (B.st !== 'ok') return U.go('learn');
-    B.st = 'end'; S().learn.basics = 1; S().basics = 0; D.save(); const day = D.markDay(); U.board.marks({}, []); U.board.set(U.START, { still: true }); paint([polite('Теперь ты знаешь все правила.').replace('ты знаешь', S().coach === 'baron' ? 'вы знаете' : 'ты знаешь'), S().coach === 'baron' ? 'Сыграем? Я поддамся, но остановлю вас, если зевнёте.' : 'Давай сыграем. Я поддамся и остановлю, если зевнёшь.'], 'proud', U.dayLine(day));
+    B.st = 'end'; S().learn.basics = 1; S().basics = 0; D.save(); const day = D.markDay(); U.board.marks({}, []); U.board.set(U.START, { still: true }); paint([S().coach === 'baron' ? 'Теперь вы знаете основы.' : 'Теперь ты знаешь основы.', S().coach === 'baron' ? 'Сыграем? Я поддамся и предупрежу, если вашу фигуру могут забрать.' : 'Сыграем вместе? Я поддамся и подскажу, если твою фигуру могут забрать.'], 'proud', U.dayLine(day));
   }
   U.basicsSwap = () => { if (!B) return; if (B.st === 'play' && !B.got) paint([polite(B.s.t)]); else paint(...B.said); };
   Object.assign(U.A, {

@@ -25,8 +25,12 @@
     save() { return { ck: this.ck.map(Math.round), used: Math.round(this.spent()) }; }
   }
   const fmt = ms => { if (ms < 20000) { const t = Math.ceil(ms / 100); return `0:${String(Math.floor(t / 10)).padStart(2, '0')}.${t % 10}`; } const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
-  /* Хватит ли фигур, чтобы поставить мат: один король, король с конём или со слоном не могут */
-  const mates = (c, color) => { const p = D.pieces(c).filter(x => x.color === color && x.type !== 'k'); return p.some(x => 'pqr'.includes(x.type)) || p.length > 1; };
+  /* Время вышло: может ли соперник поставить мат хоть при какой-то игре (правила ФИДЕ, 6.9). Один король не может никогда. Одному коню или слонам одного цвета нужны чужие фигуры, которые запрут короля */
+  const mates = (c, color) => {
+    const all = D.pieces(c), my = all.filter(x => x.color === color && x.type !== 'k'), foe = all.filter(x => x.color !== color && x.type !== 'k'), has = (l, t) => l.some(x => t.includes(x.type)), tone = s => ('abcdefgh'.indexOf(s[0]) + +s[1]) % 2;
+    if (!my.length) return false; if (has(my, 'pqr')) return true; if (has(my, 'n')) return my.length > 1 || has(foe, 'pnbr');
+    return has(foe, 'pn') || new Set(all.filter(x => x.type === 'b').map(x => tone(x.square))).size > 1;
+  };
   /* Сколько сосед думает над ходом: у каждого свой темп, на простое отвечает быстрее, в цейтноте торопится */
   const PACE = { gosha: .5, tonya: .6, bublik: .7, zina: 1, vadik: .55, stepan: 1.25, liza: 1, raya: 1, lenya: .8, boris: 1, agata: 1.25, nyura: 1.15 };
   const think = (id, t, left, o = {}, rnd = Math.random) => {

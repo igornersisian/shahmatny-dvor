@@ -159,7 +159,7 @@
     cancel(lost) { const d = this.release(); if (d) { d.p.el.classList.remove('drag'); if (!lost) this.place(d.p); this.sel = null; if (this.map) this.paint(); } }
     go(a, b, dropped) {
       const m = this.legal(a).filter(x => x.to === b);
-      if (!m.length) { if (!dropped) { this.sel = null; this.paint(); } return false; }
+      if (!m.length) { if (this.o.onBad && a !== b) this.o.onBad(a, b); if (!dropped) { this.sel = null; this.paint(); } return false; }
       if (this.ahead) { this.sel = null; this.pre = [...this.q, a + b].join(' '); return true; }
       if (m[0].promotion) { if (this.o.queen && this.o.queen()) { this.sel = null; this.o.onMove(a + b + 'q'); return true; } this.ask(a, b); return false; }
       this.sel = null; this.o.onMove(a + b); return true;

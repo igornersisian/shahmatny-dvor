@@ -18,7 +18,7 @@
       let k = (g.cls && g.cls[i]) || j.cls; if (k === 'great') { const p = g.fens[i].split(' ').slice(0, 2).join(' ') + m.u; if (met.has(p)) k = 'best'; met.add(p); }
       count[k] = (count[k] || 0) + 1; mine.push({ i, loss: m.felt, cls: k }); await new Promise(r => setTimeout(r, 0)); if (!alive()) return null;
     }
-    const p = D.curve(g, an).map(x => g.color === 'w' ? x : 100 - x); return { n, p, mine, count, last: op.last, low: g.fens.findIndex(few) };
+    const p = D.curve(g, an).map(x => g.color === 'w' ? x : 100 - x); return { n, p, an, book: op.known, mine, count, last: op.last, low: g.fens.findIndex(few) };
   };
   D.gistRows = c => ORDER.filter(k => c[k]).map(k => [k, c[k]]);
 

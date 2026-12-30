@@ -2,12 +2,13 @@
 (function (D) {
   'use strict';
   const { U, icon, star, face, COACHES, plural, say, desc, mv, cap } = D, { $, esc, btn, tool, line } = U, S = () => D.S();
-  let R = null, X = null; // R: разбор, X: текущая попытка найти ход получше
+  let R = null, X = null, N = null; // R: разбор, X: текущая попытка найти ход получше
   U.rev = () => R; U.tryState = () => X;
   const ORDER = ['brill', 'great', 'best', 'fine', 'good', 'book', 'inaccuracy', 'miss', 'mistake', 'blunder'], HARD = new Set(['mistake', 'blunder', 'miss']), SHOW = new Set(['brill', 'great']);
   const stale = t => t !== U.token, right = h => { $('#right').innerHTML = h; U.scrollList(); };
 
   U.screens.review = ({ rec, an }) => {
+    N = null;
     const base = D.fromMoves(rec.moves, rec.start || undefined); R = { rec, ...base, an: an || [], color: rec.color, ply: base.moves.length, st: 'load', fixed: {} }; X = null;
     U.side = rec.color; U.app.innerHTML = U.table({ title: 'Разбор', sub: esc(rec.name), bar: true }); $('.table').dataset.need = innerHeight > 700 ? 290 : 250; $('.table').classList.add('revt');
     U.mkBoard({ flipped: R.color === 'b', onMove: tryIt }); U.board.set(R.fens.at(-1), { last: R.moves.at(-1), still: true }); U.ebar(50); prepare();
@@ -126,7 +127,7 @@
   }
 
   /* ---------- Найти ход получше ---------- */
-  const sanOf = (fen, u) => mv(new Chess(fen), u).san, tsay = (k, x) => D.taskSay(S().coach, X.m.T, k, x), left = () => `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>`;
+  const sanOf = (fen, u) => mv(new Chess(fen), u).san, tsay = (k, x) => D.taskSay(S().coach, X.m.T, k, x), left = () => N ? N.list.length > 1 ? `<p class="step">${N.i + 1} из ${N.list.length}</p>` : '' : `<p class="step">${D.due().length ? 'Осталось: ' + D.due().length : 'Больше ошибок не осталось'}</p>`;
   const play1 = (c, u, k) => { const m = mv(c, u); U.board.set(c.fen(), { last: u, arrows: k ? [[u, k]] : [] }); const s = D.soundOf(m); if (s) D.play(s); return m; };
   /* m.T: задание. Сначала на доске показываем, как было в партии, потом просим найти ход */
   function ask(m, from) {
@@ -158,14 +159,21 @@
     if (pv.length > from) await U.wait(500); if (no()) return; X.won = won || T.won; solved(lead);
   }
   function solved(lead) {
-    const { m, from } = X, T = m.T; X.st = 'told'; X.lead = lead; if (m.done === 'ok') { const e = S().errs.find(x => x.fen === m.fen); if (e) e.ok = 1; D.save(); } U.board.allow(null);
-    right(`${from === 'train' ? left() : ''}<div id="talk">${U.say([...lead, tsay('end', X.won)], m.done === 'ok' ? 'proud' : '', `<p class="rule${from === 'train' ? ' keep' : ''}">${esc(tsay('rule'))}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', D.due().length ? 'Следующая' : 'Готово', 'main') + btn('xagain', 'Ещё раз') : btn('nextx', from === 'back' && !R.bq.length ? 'К итогу' : 'Дальше', 'main') + (from === 'back' ? '' : btn('stopx', 'К ходу'))}</div>`);
+    const { m, from } = X, T = m.T; X.st = 'told'; X.lead = lead; if (N && !X.cnt) { X.cnt = 1; if (m.done === 'ok') { N.ok++; if (N.kind === 'day') m.e.r = 1; } else if (N.kind === 'day') { m.e.ok = 0; D.save(); } } if (m.done === 'ok') { const e = S().errs.find(x => x.fen === m.fen); if (e) e.ok = 1; D.save(); } U.board.allow(null);
+    right(`${from === 'train' ? left() : ''}<div id="talk">${U.say([...lead, tsay('end', X.won)], m.done === 'ok' ? 'proud' : '', `<p class="rule${from === 'train' ? ' keep' : ''}">${esc(tsay('rule'))}</p>`, m.done === 'ok' ? m.got || 'best' : '')}</div><div class="acts big">${from === 'train' ? btn('nextx', (N ? N.i + 1 < N.list.length : D.due().length) ? 'Следующая' : 'Готово', 'main') + btn('xagain', 'Ещё раз') : btn('nextx', from === 'back' && !R.bq.length ? 'К итогу' : 'Дальше', 'main') + (from === 'back' ? '' : btn('stopx', 'К ходу'))}</div>`);
   }
 
   /* ---------- Работа над ошибками ---------- */
+  /* N: короткий заход по моментам одной партии, сразу после неё (kind game) или на следующий день (kind day). Без него идёт вся очередь ошибок */
   let skip = 0;
-  U.screens.train = () => { R = null; U.app.innerHTML = U.table({ title: 'Работа над ошибками', sub: 'Позиции из твоих партий' }); $('.table').dataset.need = 230; U.mkBoard({ onMove: tryIt }); skip = 0; X = null; trainNext(); };
+  U.screens.train = o => { R = null; N = o && o.list ? { ...o, i: 0, ok: 0 } : null; U.app.innerHTML = U.table({ title: N ? 'Упущенные моменты' : 'Работа над ошибками', sub: N ? N.kind === 'game' ? 'Из этой партии' : 'Из прошлой партии' : 'Позиции из твоих партий' }); $('.table').dataset.need = 230; U.mkBoard({ onMove: tryIt }); skip = 0; X = null; trainNext(); };
+  function sessNext() {
+    const e = N.list[N.i], co = S().coach; if (e) { U.board.flip(e.T.pos.split(' ')[1] === 'b'); return ask({ fen: e.fen, u: e.u, T: e.T, done: null, e }, 'train'); }
+    X = null; U.token++; const day = N.kind === 'day'; if (day) D.reminded(); const d = day && N.ok ? D.markDay() : null; U.board.allow(null);
+    N.said = [D.lostEnd(co, N.kind, N.ok, N.list.length), N.ok === N.list.length ? 'proud' : 'happy', U.dayLine(d)]; right(`<div id="talk">${U.say(...N.said)}</div><div class="acts big">${day ? btn('home', 'Во двор', 'main') + (D.due().length ? btn('train', 'Другие ошибки') : btn('puz', 'Решать задачи')) : btn('again', 'Реванш', 'main') + btn('torev', 'Разобрать партию')}</div>`);
+  }
   async function trainNext() {
+    if (N) return sessNext();
     if (!D.due().length && S().errs.some(e => e.w)) { const t = U.token; U.board.set(U.START, { still: true }); U.board.allow(null); right(U.say(S().coach === 'zahar' ? 'Перебираю старые ошибки, оставляю только понятные.' : 'Перебираю старые царапины. Лишнее выбрасываю.', 'think')); try { await D.siftRest(await U.engine()); } catch (e) {} if (stale(t)) return; }
     const d = D.due(); if (!d.length) { X = null; U.board.set(U.START, { still: true }); U.board.allow(null); right(U.say(S().errs.length ? line('train', 'done') : line('train', 'none'), 'happy') + `<div class="acts big">${btn('puz', 'Решать задачи', 'main')}${btn('home', 'Во двор')}</div>`); return; }
     const e = d[skip % d.length]; U.board.flip(e.fen.split(' ')[1] === 'b'); ask({ fen: e.fen, u: e.u, T: e.T, done: null }, 'train');
@@ -173,12 +181,12 @@
   const of = U.onFlip; U.onFlip = () => { of && of(); U.view === 'review' && U.onFlipR(); };
   const walking = f => (...a) => { if (R && R.j && !(X && X.st === 'ask' && f !== show)) f(...a); };
   U.revNav = { prev: walking(() => show(R.st === 'sum' ? R.moves.length - 1 : R.ply - 1)), nextp: walking(() => R.ply < R.moves.length && show(R.ply + 1)), first: walking(() => show(0)), last: walking(() => show(1e4)), ply: walking(i => show(+i)) };
-  U.revSwap = () => { if (X) { if (X.st === 'told' && X.lead) solved(X.lead); else panel([tsay('ask')]); } else if (R && R.j) R.st === 'sum' ? summary() : show(R.ply); };
+  U.revSwap = () => { if (X) { if (X.st === 'told' && X.lead) solved(X.lead); else panel([tsay('ask')]); } else if (N && N.said && U.view === 'train') { N.said[0] = D.lostEnd(S().coach, N.kind, N.ok, N.list.length); $('#talk').innerHTML = U.say(...N.said); } else if (R && R.j) R.st === 'sum' ? summary() : show(R.ply); };
   Object.assign(U.A, {
-    open: i => U.go('review', { rec: S().games[+i] }), train: () => U.go('train'), walk: () => { R.ply = 0; const k = R.keys[0]; show(k == null ? 1 : k + 1); },
+    open: i => U.go('review', { rec: S().games[+i] }), train: () => U.go('train', null), walk: () => { R.ply = 0; const k = R.keys[0]; show(k == null ? 1 : k + 1); },
     key: () => { const k = nextKey(); if (k == null || R.ply === R.moves.length) finale(); else { show(k + 1); D.play('move'); } }, playhere: () => { if (!R || !R.j || R.ply >= R.moves.length && D.terminal(R.fens[R.ply])) return; const r = R.rec, had = U.saved(r.bot || 'coach'); const go = () => U.playAt(r.bot ? { mode: 'bot', bot: r.bot, tc: r.tc, ck: (r.ck || []).slice(0, R.ply) } : { mode: 'coach', coach: r.coach || S().coach, lvl: S().live.lvl }, R.color, r.start || null, R.moves.slice(0, R.ply)); if (had) { R.go = go; U.sheet(`<h2>Начать отсюда?</h2><p>${r.bot ? esc(U.bot(r.bot).name) : 'Коуч'}: прошлая партия не доиграна. Новая её заменит.</p><div class="acts big">${btn('playhere2', 'Играть отсюда', 'main')}${btn('close', 'Отмена')}</div>`); } else go(); }, playhere2: () => { const g = R && R.go; U.close(); if (g) g(); }, retry: () => { const m = R.deep[R.ply - 1]; if (m) ask(m, 'review'); }, line: k => playLine(k === 'good'),
     graph: (e, b) => { if (!R || !R.j) return; const r = b.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * R.moves.length)); },
     tip: () => { if (!X || X.st !== 'ask') return; panel([tsay('ask'), tsay('tip')], ''); U.board.marks({ [X.m.T.line[0].slice(0, 2)]: 'hint' }, []); }, xagain: () => { if (!X || !X.m) return; U.token++; U.board.set(X.m.T.pos, { still: true }); finish(X.m.T.line, 0, null, X.lead || []); },
-    reveal: () => { if (!X || X.st === 'told') return; U.token++; X.m.done = X.m.done || 'seen'; if (X.from === 'train') skip++; U.board.allow(null); U.board.set(X.m.T.pos, {}); finish(X.m.T.line, 0, null, []); }, stopx: () => { if (X && X.from === 'back') { U.token++; X = null; summary(); } else show(R.ply); }, backs: () => { R.bq = R ? R.back.filter(m => m.T) : []; if (!R.bq.length) return; ask(R.bq.shift(), 'back'); }, nextx: () => { U.token++; if (X.from === 'train') return trainNext(); if (X.from === 'back') { const m = R.bq.shift(); if (m) return ask(m, 'back'); X = null; return summary(); } X = null; U.A.key(); }
+    reveal: () => { if (!X || X.st === 'told') return; U.token++; X.m.done = X.m.done || 'seen'; if (X.from === 'train' && !N) skip++; U.board.allow(null); U.board.set(X.m.T.pos, {}); finish(X.m.T.line, 0, null, []); }, stopx: () => { if (X && X.from === 'back') { U.token++; X = null; summary(); } else show(R.ply); }, backs: () => { R.bq = R ? R.back.filter(m => m.T) : []; if (!R.bq.length) return; ask(R.bq.shift(), 'back'); }, nextx: () => { U.token++; if (X.from === 'train') { if (N) N.i++; return trainNext(); } if (X.from === 'back') { const m = R.bq.shift(); if (m) return ask(m, 'back'); X = null; return summary(); } X = null; U.A.key(); }
   });
 })(globalThis.D);

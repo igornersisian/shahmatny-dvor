@@ -6,14 +6,16 @@
   const after = (fen, u) => { const c = new Chess(fen); mv(c, u); return c.fen(); };
   const slim = a => ({ lines: a.lines.slice(0, 2).map(l => ({ cp: l.cp, mate: l.mate, pv: l.pv.slice(0, 8) })) });
   /* Первый ход, который можно искать глазами */
-  function plain(fen, u) { const c = new Chess(fen), m = mv(c, u); return m.captured || m.promotion || /[+#]/.test(m.san) ? m : targets(c, m.to).length > 1 && !c.attackers(m.to, c.turn()).length ? m : null; }
+  function plain(fen, u) { const c = new Chess(fen), m = mv(c, u); return m.captured || m.promotion || /[+#]/.test(m.san) ? m : targets(c, m.to).length > 1 && !taken(c, m.to) ? m : null; }
+  /* Можно ли фигуру на этом поле забрать по правилам: связанная фигура или король, которому туда нельзя, её не возьмут */
+  const taken = (c, sq) => c.attackers(sq, c.turn()).length > 0 && c.moves({ verbose: true }).some(x => x.to === sq);
   /* Короткий выигрыш: не больше трёх своих ходов. Из прибыли вычитаем то, что соперник тут же отыграет, и проверяем, что дальше по линии она не тает */
   function gain(fen, pv, min) {
-    const all = run(fen, pv, 8), c = new Chess(fen), me = c.turn(), took = [], gave = []; let d = 0, pr = false;
+    const all = run(fen, pv, 8), c = new Chess(fen), me = c.turn(), took = [], gave = []; let d = 0, pr = false, psq = '';
     for (let n = 1; n <= 5 && n <= pv.length; n++) {
-      const prev = c.fen(), m = mv(c, pv[n - 1]), my = m.color === me; if (m.captured) { (my ? took : gave).push(m.captured); d += (my ? 1 : -1) * V[m.captured]; } if (m.promotion) { d += (my ? 1 : -1) * (V[m.promotion] - 1); if (my) pr = true; }
+      const prev = c.fen(), m = mv(c, pv[n - 1]), my = m.color === me; if (m.captured) { (my ? took : gave).push(m.captured); d += (my ? 1 : -1) * V[m.captured]; } if (m.promotion) { d += (my ? 1 : -1) * (V[m.promotion] - 1); if (my) { pr = true; psq = m.to; } }
       if (my && !plain(prev, pv[n - 1])) return null; // дальше тихий ход, глазами такое не найти
-      if (!my || d < min) continue; const back = D.loot(c.fen())[0], net = d - (back ? back.gain : 0); if (net < min || all.diff < net - 1) continue;
+      if (!my || d < min) continue; const back = D.loot(c.fen())[0], net = d - (back ? back.gain : 0); if (back && back.sq === psq) pr = false; /* нового ферзя тут же берут */ if (net < min || all.diff < net - 1) continue;
       const won = cancel(took, gave), big = won.lost.filter(t => t !== 'p'); if (!pr && !big.length) return null;
       const f = mv(new Chess(fen), pv[0]), x = new Chess(fen); mv(x, pv[0]); const top = Math.max(0, ...big.map(t => V[t])), k = pr ? 'promo' : f.captured && V[f.captured] >= top ? 'free' : !f.captured && targets(x, f.to).length > 1 && pv[2] && pv[2].slice(0, 2) === f.to ? 'fork' : 'win';
       return { k, line: pv.slice(0, n), won, ...(k === 'free' ? { top: f.captured } : {}), first: f.captured ? 'x' : /\+/.test(f.san) ? '+' : f.promotion ? 'p' : 'f', diff: net };
@@ -43,7 +45,7 @@
     if (B.w) { if (!engine) return null; a = await engine.analyse(pos, { nodes: 300000, multipv: 2, prio }); if (a.dropped) throw new Error('dropped'); if (!a.lines.length) return null; B = allowed(m.fen, m.u, m.b, a); if (!B || B.w) return null; }
     return { ...B, pos, an: slim(a), was: m.u, prev: { fen: m.fen, u: m.u } };
   };
-  D.quick = (fen, u, b, a) => !!missed(fen, u, b, a);
+  D.quick = (fen, u, b, a) => !!missed(fen, u, b, a); D.peek = missed;
 
   /* Ход в ответ на задание. ok: решено, line: что показать дальше; late: мат есть, но позже */
   D.solve = async (T, u, engine) => {

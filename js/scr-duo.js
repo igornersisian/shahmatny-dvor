@@ -46,7 +46,7 @@ ${c ? '' : `<h2>Время каждому</h2>${U.times()}`}<div class="go" id="
   const word = r => r === 'd' ? 'Ничья' : `Победили ${r === 'w' ? 'белые' : 'чёрные'}`;
   function end(res, why) {
     if (G.over) return; U.token++; if (G.clk) G.clk.stop(); G.over = res; const rec = G.rec = { t: Date.now(), bot: null, name: 'Вдвоём', duo: res, color: 'w', moves: G.moves.slice(), start: null, res: res === 'd' ? 'draw' : 'other', ...(G.clk ? { tc: G.clk.tc.key, ck: G.clk.save().ck } : {}) };
-    S().duo = null; if (G.moves.length > 1) D.addGame(rec); else D.save(); const day = G.moves.length >= 12 ? D.markDay() : null; show(); D.play(res === 'd' ? 'draw' : 'win'); const g = G;
+    S().duo = null; if (G.moves.length > 1) D.addGame(rec); else D.save(); const day = G.moves.length >= 12 || G.chess.isCheckmate() ? D.markDay() : null; show(); D.play(res === 'd' ? 'draw' : 'win'); const g = G;
     const box = () => { if (G === g && U.view === 'duo') $('#over').innerHTML = `<div class="res" role="dialog" aria-label="Итог партии">${U.round('hideover', 'Скрыть', 'close')}<div class="rh"><span><h2>${word(res)}</h2><p class="muted">${why}</p></span></div>${U.dayLine(day)}<div class="acts big col">${btn('dagain', 'Ещё партию', 'main')}</div><div class="acts big">${G.moves.length > 1 ? btn('drev', 'Разобрать') : ''}${btn('home', 'Во двор')}</div></div>`; }; if (/^Мат/.test(why) && U.endPause) setTimeout(box, U.endPause); else box();
   }
   function undo() { if (G.over || !G.moves.length) return; U.token++; G.chess.undo(); for (const k of ['moves', 'sans', 'caps', 'fens']) G[k].pop(); if (G.clk) { G.clk.cut(G.moves.length); } D.play('move'); keep(); if (!table()) U.board.flip(G.chess.turn() === 'b'); show(); }

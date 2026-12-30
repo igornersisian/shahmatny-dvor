@@ -18,12 +18,15 @@
     return `<section class="today">${p ? `<button type="button" class="daily" data-act="daily">${U.mini8(pos, side === 'b')}<span><small>Задача дня</small><b>${done ? 'Решена' : side === 'w' ? 'Ход белых' : 'Ход чёрных'}</b><small>${done ? 'Завтра будет новая' : 'Найди сильнейший ход'}</small></span>${icon(done ? 'check' : 'next')}</button>` : ''}
 <div class="strk${s.n ? ' on' : ''}${s.on ? ' now' : ''}"><span class="fl">${icon('fire')}</span><span class="st"><b>${head}</b><small>${note}</small></span><span class="wk" aria-hidden="true">${D.week().map(d => `<i class="${d.on ? 'on' : ''}${d.now ? ' now' : ''}"><em>${d.on ? icon('check') : ''}</em>${d.n}</i>`).join('')}</span></div></section>`;
   }
+  /* Вчерашнее упущенное: коуч зовёт найти его ещё раз */
+  const remind = () => { const r = D.remind(); if (!r) return ''; const co = S().coach, [a, q] = D.remindSay(co, r); return `<button type="button" class="rmd" id="t-rmd" data-act="remind"><span class="mug">${face(co, 'think')}</span><span class="bubble"><span>${esc(a)}</span><b>${q}</b></span>${icon('next')}</button>`; };
+  U.A.remind = () => { const r = D.remind(); if (r) U.go('train', { kind: 'day', list: r.list }); };
   const row = (id, act, ic, name, sub, num = '') => `<button type="button" class="tile rowt" id="${id}" data-act="${act}"><span class="ti">${num || icon(ic)}</span><span><b>${name}</b><small>${sub}</small></span>${icon('next')}</button>`;
   U.screens.home = () => {
     U.quiet(); const due = D.due().length, cur = U.lastSaved(), o = cur && U.oppOf(cur), n = cur && Math.ceil(cur.moves.length / 2), got = BOTS.reduce((s, b) => s + D.stars(b.id).filter(Boolean).length, 0), z = S().pz;
     U.app.innerHTML = `<main class="home"><header class="scene">${D.yard()}${D.yard(true)}<span class="sr">${U.mute()}${round('settings', 'Настройки', 'gear')}</span></header><div class="wrap"><h1>Шахматный двор</h1>
 ${cur ? `<button type="button" class="cont" data-act="cont"><span class="mug sm">${face(o.face)}</span><span><b>Продолжить партию</b><small>${esc(o.name)}, ${U.moves(n)}${cur.tc ? ', ' + D.tc(cur.tc).name : ''}</small></span>${icon('next')}</button>` : ''}
-${today()}
+${remind()}${today()}
 <div class="tiles"><button type="button" class="tile t-bots" id="t-bots" data-act="bots"><span class="faces">${['bublik', 'liza', 'nyura'].map(i => `<i class="mug">${face(i)}</i>`).join('')}</span><b>Играть с соседями</b><small>12 соперников, звёзд&nbsp;${got} из 36</small></button>
 <button type="button" class="tile t-coach" id="t-coach" data-act="coachset"><span class="faces">${['zahar', 'baron'].map(i => `<i class="mug">${face(i, 'happy')}</i>`).join('')}</span><b>Играть с коучем</b><small>Подсказывает и останавливает на ошибке</small></button></div>
 <div class="tiles rows">${row('t-puz', 'puz', 'puz', 'Задачи', z.n ? `Рейтинг ${z.r}, решено ${z.ok}` : 'Мат, вилка, жертва. Сложность подстроится')}
