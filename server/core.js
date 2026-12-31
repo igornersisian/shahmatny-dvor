@@ -11,7 +11,7 @@ module.exports = ({ db, gate, now = Date.now, cfg = require('./config'), secret,
   /* Код, по которому покупка переезжает на новый телефон: 80 случайных бит */
   const newCode = () => [...randomBytes(16)].map(b => ABC[b & 31]).join('').replace(/(.{4})(?=.)/g, '$1-');
   const normCode = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
-  const inv = () => String(now()) + String(randomInt(1000)).padStart(3, '0'); // номер счёта обязан быть числом и не повторяться
+  const inv = async () => { for (;;) { const n = String(now()) + String(randomInt(1000)).padStart(3, '0'); if (!await db.get('p:' + n)) return n; } }; // номер счёта обязан быть числом и не повторяться
 
   const user = async k => { if (!okKey(k)) throw new Err('key'); const d = await db.get('k:' + sha(k)); return d ? await db.get('u:' + d.u) : null; };
   const has = a => !!a && (!!a.life || (a.until || 0) + (a.auto ? cfg.grace * DAY : 0) > now());
@@ -29,7 +29,7 @@ module.exports = ({ db, gate, now = Date.now, cfg = require('./config'), secret,
     if (p.days && auto && !saw) throw new Err('price', 409); // игра не знала, что оплата регулярная, и не спросила разрешения
     let a = await user(k); if (a && a.life) throw new Err('have', 409); if (a && a.auto && p.days) throw new Err('have', 409);
     if (!a) { a = { id: 'u:' + randomBytes(12).toString('base64url'), code: newCode(), keys: [sha(k)], made: now() }; await db.put(a); await db.put({ id: 'k:' + sha(k), u: a.id.slice(2) }); await db.put({ id: 'c:' + sha(normCode(a.code)), u: a.id.slice(2) }); }
-    const n = inv(), rec = !!p.days && auto; await db.put({ id: 'p:' + n, u: a.id.slice(2), plan: id, sum: p.price, st: 'new', at: now(), doc: cfg.doc, ...(rec ? { rec: 1 } : {}) });
+    const n = await inv(), rec = !!p.days && auto; await db.put({ id: 'p:' + n, u: a.id.slice(2), plan: id, sum: p.price, st: 'new', at: now(), doc: cfg.doc, ...(rec ? { rec: 1 } : {}) });
     const r = await gate.create({ inv: n, sum: p.price, rec, text: id === 'life' ? 'Шахматный двор: полная версия навсегда' : 'Шахматный двор: полная версия на 30 дней' });
     if (r.id) await db.set('p:' + n, { ext: r.id }); return { url: r.url, inv: n };
   }
@@ -78,7 +78,7 @@ module.exports = ({ db, gate, now = Date.now, cfg = require('./config'), secret,
       if (a.seen !== a.until) { if (late > cfg.grace) { await stop(a); out.off++; } else out.wait++; continue; } if (now() - a.seenAt < DAY) { out.wait++; continue; }
       const t = a.try || 0; if (t >= cfg.tries.length) { await stop(a); await db.set(a.id, { fail: 1 }); out.off++; continue; }
       if (t && now() - a.tried < (cfg.tries[t] - cfg.tries[t - 1]) * DAY) { out.wait++; continue; }
-      const n = inv(); await db.put({ id: 'p:' + n, u: d.id.slice(2), plan: 'month', sum: a.price, st: 'new', at: now(), child: 1 });
+      const n = await inv(); await db.put({ id: 'p:' + n, u: d.id.slice(2), plan: 'month', sum: a.price, st: 'new', at: now(), child: 1 });
       if (!await db.set(a.id, { wait: n, try: t + 1, tried: now() }, { try: t })) { await db.del('p:' + n); continue; } // этот же час уже обрабатывает другой запуск
       try { const r = await gate.charge({ inv: n, ref: a.ref, sum: a.price, text: 'Шахматный двор: полная версия на 30 дней' }); if (r && r.id) await db.set('p:' + n, { ext: r.id }); if (r && r.st === 'paid') await paid({ inv: n, sum: a.price }); else if (r && r.st === 'fail') await failed({ inv: n }); out.charged++; } catch (e) { log('списание', n, e.message); await failed({ inv: n }); }
     } return out;
