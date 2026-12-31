@@ -5,6 +5,7 @@
 #   setup.sh passwords test    ввести пробные пароли Робокассы (вводит хозяин магазина сам, на экране их не видно)
 #   setup.sh passwords real    ввести боевые пароли; пробные покупки уезжают в архив
 #   setup.sh auto on|off       Робокасса разрешила автосписания или нет
+#   setup.sh refund КОД        деньги вернули в кабинете Робокассы: закрыть доступ по коду покупки
 #   setup.sh status            жив ли, что отвечает снаружи
 #   setup.sh remove            убрать; база и ключ остаются в архиве
 # CHECK="адрес1 адрес2"  чужие сайты этой машины, которые надо проверить до и после (адреса из настроек веб-сервера берутся сами)
@@ -81,7 +82,7 @@ files() {
   getent passwd $USR >/dev/null || useradd --system --home-dir $DATA --no-create-home --shell /usr/sbin/nologin $USR || return 1
   mkdir -p $APP/app $CONF $DATA && : > $MARK && chmod 755 $APP $APP/app && chown root:$USR $CONF && chmod 750 $CONF && chown $USR:$USR $DATA && chmod 700 $DATA || return 1
   get_node || { say "Node не скачался или не запускается"; return 1; }
-  local f; for f in server.js index.js core.js db-file.js robokassa.js yookassa.js pages.js config.js; do install -m 644 "$HERE/$f" $APP/app/$f || return 1; done; [ "$HERE" = $APP ] || install -m 755 "$HERE/setup.sh" $APP/setup.sh
+  local f; for f in server.js index.js core.js db-file.js robokassa.js yookassa.js pages.js config.js refund.js; do install -m 644 "$HERE/$f" $APP/app/$f || return 1; done; [ "$HERE" = $APP ] || install -m 755 "$HERE/setup.sh" $APP/setup.sh
   [ -s $CONF/sign.pem ] || (umask 077; openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out $CONF/sign.pem 2>/dev/null) || return 1
   [ -s $CONF/shop.env ] || (umask 077; printf 'RK_LOGIN=%s\nRK_TEST=1\nAUTO=0\nSITE=https://%s\nPAGES=%s\n' "${SHOP:-shahmatnydvor}" "$DOM" "$PAGES" > $CONF/shop.env)
   curl -sf -m 15 "$PAGES/rekvizity.txt" -o $CONF/r.new && grep -q '^ФИО:.*[^ ]' $CONF/r.new && mv $CONF/r.new $CONF/rekvizity.txt; rm -f $CONF/r.new
@@ -177,8 +178,9 @@ put() { local t; t=$(mktemp -p $CONF); grep -v "^$1=" $CONF/shop.env > "$t"; pri
 restart() { systemctl restart dvor-pay && health "$(port_of)" && say "Сервер перезапущен: $(curl -s -m 3 --noproxy 127.0.0.1 "http://127.0.0.1:$(port_of)/health")" || die "сервер не поднялся: journalctl -u dvor-pay"; }
 passwords() {
   [ -f $MARK ] || die "сначала install"; [ -t 0 ] || [ "${STDIN_OK:-}" = 1 ] || die "пароли вводит хозяин магазина в своём окне терминала"; local a b w; case ${1:-} in test) w=пробный;; real) w=боевой;; *) die "напиши test или real";; esac
+  [ "$1" = test ] && grep -qx 'RK_TEST=0' $CONF/shop.env && [ "${SURE:-}" != 1 ] && die "сервер уже принимает настоящие платежи, пробный режим их закроет. Если так и надо: SURE=1"
   read -rsp "Робокасса, $w пароль №1: " a; echo; read -rsp "Робокасса, $w пароль №2: " b; echo; [ -n "$a" ] && [ -n "$b" ] && [ "$a" != "$b" ] || die "пароли пустые или одинаковые"
-  if [ "$1" = real ] && grep -qx 'RK_TEST=1' $CONF/shop.env; then systemctl stop dvor-pay; mkdir -p $DATA/copy; [ -f $DATA/pay.db ] && { $APP/node --disable-warning=ExperimentalWarning -e 'const d=require(process.argv[1])(process.argv[2]);d.copy(process.argv[3]);d.close()' $APP/app/db-file.js $DATA/pay.db "$DATA/copy/proba-$(date +%Y%m%d-%H%M%S).db" && rm -f $DATA/pay.db $DATA/pay.db-wal $DATA/pay.db-shm || { systemctl start dvor-pay; die "пробную базу не удалось убрать в архив"; }; }; chown -R $USR:$USR $DATA; fi
+  if [ "$1" = real ] && grep -qx 'RK_TEST=1' $CONF/shop.env; then systemctl stop dvor-pay; mkdir -p $DATA/copy; [ -f $DATA/pay.db ] && { $APP/node --disable-warning=ExperimentalWarning -e 'const d=require(process.argv[1])(process.argv[2]);d.copy(process.argv[3]);d.close()' $APP/app/db-file.js $DATA/pay.db "$DATA/copy/proba-$(date +%Y%m%d-%H%M%S).db" && rm -f $DATA/pay.db $DATA/pay.db-wal $DATA/pay.db-shm && for f in $DATA/copy/pay-*.db; do [ -f "$f" ] && mv "$f" "$DATA/copy/proba-${f##*/}"; done; [ ! -e $DATA/pay.db ] || { systemctl start dvor-pay; die "пробную базу не удалось убрать в архив"; }; }; chown -R $USR:$USR $DATA; fi
   put RK_PASS1 "$a"; put RK_PASS2 "$b"; put RK_TEST "$([ "$1" = test ] && echo 1 || echo 0)"; restart
 }
 remove() {
@@ -190,5 +192,6 @@ remove() {
 case $CMD in
   look) look;; install) install_all;; passwords) passwords "${2:-}";; status) status; facts;; remove) remove;;
   auto) case ${2:-} in on) put AUTO 1;; off) put AUTO 0;; *) die "on или off";; esac; restart;;
+  refund) [ -f $MARK ] || die "сначала install"; [ -n "${2:-}" ] || die "нужен код покупки"; runuser -u $USR -- env DATA=$DATA $APP/node --disable-warning=ExperimentalWarning $APP/app/refund.js "$2";;
   *) sed -n '2,12p' "$0" | sed 's/^# \?//';;
 esac
