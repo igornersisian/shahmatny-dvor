@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">Шахматный двор</string>
+  <string name="pay_host" translatable="false"></string> <!-- адрес сервера оплаты, вписывает build.sh -->
+  <color name="bg">#FBF8F4</color>
+  <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/bg</item>
+    <item name="android:statusBarColor">@color/bg</item>
+    <item name="android:navigationBarColor">@color/bg</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:colorAccent">#0B7A75</item>
+  </style>
+</resources>

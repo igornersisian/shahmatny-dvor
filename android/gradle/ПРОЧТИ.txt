@@ -1,0 +1,5 @@
+Сборка с рекламой (Yandex Mobile Ads SDK 8.6.0).
+Нужны Android SDK 35 и доступ к серверам Google (dl.google.com): оттуда берутся части, без которых реклама не собирается.
+1. ../build.sh КОД ВЕРСИЯ КЛЮЧ /tmp/x.apk    (с PAY_API и PAY_PUB) готовит игру в /tmp/apkbuild
+2. gradle -p . :app:assembleRelease -Pcode=КОД -Pver=ВЕРСИЯ -PkeyDir=ПАПКА_КЛЮЧА -PresDir=/tmp/apkbuild/res -PassetsDir=/tmp/apkbuild/assets
+Включается реклама на сервере: ads.on в pay/config.js, номер блока в ads.unit. Пустой номер показывает тестовую рекламу.

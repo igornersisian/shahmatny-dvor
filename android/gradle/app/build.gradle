@@ -1,0 +1,15 @@
+// Сборка с рекламой. Исходники, рисунки и сама игра берутся из соседних папок, ничего копировать не нужно
+plugins { id 'com.android.application' version '8.7.3' }
+def root = rootProject.projectDir.parentFile
+android {
+  namespace 'ru.shahmatnydvor.game'
+  compileSdk 35
+  defaultConfig { applicationId 'ru.shahmatnydvor.game'; minSdk 26; targetSdk 35; versionCode((findProperty('code') ?: '1') as int); versionName((findProperty('ver') ?: '1.0') as String) }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets.main { manifest.srcFile "$root/AndroidManifest.xml"; res.srcDirs = [findProperty('resDir') ?: "$root/res"]; assets.srcDirs = [findProperty('assetsDir') ?: '/tmp/apkbuild/assets']
+    java.srcDirs = ["$root/src", "$root/ads"] }
+  signingConfigs { release { if (project.hasProperty('keyDir')) { storeFile file("${keyDir}/shahmatny-dvor.p12"); storeType 'pkcs12'; keyAlias 'dvor'; def pw = file("${keyDir}/password.txt").text.trim(); storePassword pw; keyPassword pw } } }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+  androidResources { noCompress 'wasm' }
+}
+dependencies { implementation 'com.yandex.android:mobileads:8.6.0' }

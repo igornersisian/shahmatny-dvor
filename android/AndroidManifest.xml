@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Игра целиком лежит внутри файла. Интернет нужен только для покупки: узнать цену и проверить оплату -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.shahmatnydvor.game">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <application
+      android:label="@string/app" android:icon="@mipmap/icon" android:roundIcon="@mipmap/icon" android:theme="@style/Game"
+      android:allowBackup="true" android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/extract"
+      android:supportsRtl="false" android:appCategory="game" android:hardwareAccelerated="true" android:usesCleartextTraffic="false" android:resizeableActivity="true">
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+    <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+    <activity
+        android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|fontScale|locale|layoutDirection|colorMode">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!-- Кнопка «Вернуться в игру» на странице после оплаты -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="shahdvor" android:host="pay" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
